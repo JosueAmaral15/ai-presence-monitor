@@ -69,3 +69,14 @@ matrix installed, initialized schema 4, checked integrity and removed Debian
 package `0.15.2-1` on Debian 12, Ubuntu 22.04 and Ubuntu 24.04. A final bundle
 must still be rebuilt from the exact documentation commit before the authorized
 runtime upgrade.
+
+## Operational Upgrade
+
+The single authorized `0.15.0 -> 0.15.2` transaction completed on 2026-11-27
+with a persisted `completed` manifest and an explicit `0.15.0` rollback wheel.
+The installed runtime reported `0.15.2`; schema 4 and SQLite integrity passed;
+strict doctor status was `ok`; and the offscreen Qt preferences smoke check
+passed. The monitor, reply observer, Prompt Rule observer and tray remained
+active with zero restarts during the post-upgrade observation. The Prompt Rule
+observer had been failed before the transaction; it was started once under the
+new runtime and remained active.

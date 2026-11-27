@@ -5,7 +5,7 @@
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
 **Prioridade**: Alta
-**Status**: candidato 0.15.2 em validacao
+**Status**: runtime 0.15.2 validado; promocao final em andamento
 **Plano**: `docs/planning/TASK-072-inactivity-prompt-triggers.md`
 **Objetivo**: permitir prompts baseados no ultimo relogio real de atividade e
 nos pontos canonicos amarelo e laranja, preservando o gatilho vermelho e as
@@ -19,7 +19,7 @@ regras existentes.
 - [x] Cobrir Protocolos 1 e 2, rearmamento por nova atividade e despacho.
 - [x] Atualizar documentacao, changelog e versao; artefatos ainda pendentes.
 - [x] Executar matrizes, CI hospedado e gates dos pacotes candidatos.
-- [ ] Executar upgrade transacional unico autorizado e validar o runtime.
+- [x] Executar upgrade transacional unico autorizado e validar o runtime.
 - [ ] Promover para `develop` e `main` somente apos validacao operacional.
 
 **Evidencia local (2026-11-27)**: o quality gate passou 411 testes duas vezes,
@@ -35,6 +35,14 @@ commit candidato `30fa774`. O release gate verificou o bundle e seus checksums;
 o `.deb` `0.15.2-1` passou `lintian` e instalacao, schema 4, integridade e
 remocao em Debian 12, Ubuntu 22.04 e Ubuntu 24.04. O bundle final sera
 reconstruido a partir do commit documental exato antes do upgrade.
+
+**Evidencia operacional (2026-11-27)**: a unica transacao autorizada
+`0.15.0 -> 0.15.2` terminou com manifesto `completed`. O runtime reportou
+`0.15.2`; schema 4 e integridade passaram; `doctor --strict` terminou `ok`; o
+smoke Qt construiu as preferencias. Monitor, observer de respostas, observer de
+Prompt Rules e bandeja permaneceram ativos com zero reinicios apos observacao.
+O observer de Prompt Rules, que estava `failed` antes do upgrade, foi iniciado
+uma vez no novo runtime e permaneceu ativo.
 
 ### Task 071 - Release 0.15.1, pacote Debian e onboarding
 
