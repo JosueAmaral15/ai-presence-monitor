@@ -5,22 +5,32 @@
 ### Task 071 - Release 0.15.1, pacote Debian e onboarding
 
 **Prioridade**: Critica
-**Status**: em implementacao
+**Status**: candidato Linux validado; upgrade operacional e promocao pendentes
 **Plano**: `docs/planning/TASK-071-release-0151-onboarding.md`
 **Objetivo**: corrigir a falha do observer continuo, produzir uma release Linux
 verificavel com `.deb` atualizado e tornar instalacao e primeiro uso claros
 para pessoas sem experiencia previa com o projeto.
 
-- [ ] Tratar falha temporaria do Codex App Server sem encerrar o observer.
-- [ ] Cobrir a recuperacao fail-closed e sem despacho por testes.
-- [ ] Criar guias bilíngues de primeiros passos e solucao de problemas.
-- [ ] Atualizar referencias de versao, instalacao Linux e pacote Debian.
-- [ ] Incluir onboarding no bundle e no `.deb` sem incluir estado privado.
-- [ ] Executar quality gate, matriz Python, lintian e matriz Debian/Ubuntu.
+- [x] Tratar falha temporaria do Codex App Server sem encerrar o observer.
+- [x] Cobrir a recuperacao fail-closed e sem despacho por testes.
+- [x] Criar guias bilíngues de primeiros passos e solucao de problemas.
+- [x] Atualizar referencias de versao, instalacao Linux e pacote Debian.
+- [x] Incluir onboarding no bundle e no `.deb` sem incluir estado privado.
+- [x] Executar quality gate, matriz Python, lintian e matriz Debian/Ubuntu.
 - [ ] Construir e verificar bundle, arquivo canonico e sidecars limpos.
 - [ ] Validar upgrade operacional `0.15.0 -> 0.15.1` e servicos.
 - [ ] Obter CI hospedado verde no commit candidato.
 - [ ] Promover `develop` para `main`, criar tag e preparar assets de upload.
+
+**Evidencia candidata (2026-11-27)**: o quality gate passou 406 testes duas
+vezes, cobertura total de 87%, Ruff, mypy, sintaxe shell, build e diff limpo.
+A matriz local repetiu os 406 testes em Python 3.10, 3.11 e 3.12. O bundle
+limpo ligado ao commit `80f26eb` passou o verificador offline e todos os
+checksums internos. O `.deb` `0.15.1-1` passou o verificador, `lintian` e
+instalacao, schema 4, diagnostico e remocao em Debian 12, Ubuntu 22.04 e Ubuntu
+24.04. Esse bundle ainda e candidato: o arquivo canonico final deve ser
+reconstruido depois do ultimo commit documental e o runtime instalado continua
+em `0.15.0` ate uma transacao explicitamente autorizada.
 
 ### Task 070 - Recuperacao operacional e upgrade para 0.15.0
 

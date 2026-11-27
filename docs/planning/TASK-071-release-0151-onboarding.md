@@ -58,3 +58,22 @@ it must not be fabricated by consuming quota. It is not a source-code gate for
 this patch release because the recovery mechanism predates the release and
 the new dispatch audit fails closed. The release notes must retain that
 evidence boundary instead of claiming an unobserved natural transition.
+
+## Candidate Evidence - 2026-11-27
+
+- Hosted Quality CI passed on implementation commit `80f26eb` for Python
+  3.10, 3.11 and 3.12.
+- The local quality gate ran 406 tests twice, including the coverage pass, and
+  reported 87% aggregate coverage. Ruff, mypy, shell syntax, package build and
+  `git diff --check` passed.
+- The additional local matrix ran all 406 tests on Python 3.10, 3.11 and 3.12.
+- The clean candidate bundle verifier recorded version `0.15.1`, source commit
+  `80f26eb` and `source_dirty=false`; every internal SHA-256 entry passed.
+- The Debian package verifier and `lintian` passed. Disposable Debian 12,
+  Ubuntu 22.04 and Ubuntu 24.04 containers installed `0.15.1-1`, reported
+  runtime `0.15.1`, initialized healthy schema 4, ran bounded diagnostics and
+  removed the package successfully.
+
+This is source and package evidence, not an operational upgrade. The installed
+runtime remains `0.15.0`, and final archive creation, transactional upgrade,
+service stability, final hosted CI, branch promotion and tag remain pending.
