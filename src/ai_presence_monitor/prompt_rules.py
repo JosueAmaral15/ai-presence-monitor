@@ -13,6 +13,7 @@ from .control import (
     MAX_PROMPT_RULE_OCCURRENCES,
     MAX_SCHEDULED_PROMPT_DELAY_MINUTES,
     MAX_SCHEDULED_PROMPT_TEXT_LENGTH,
+    PROMPT_RULE_EVENT_TRIGGERS,
     PROMPT_RULE_TRIGGERS,
     ControlError,
     ControlSettings,
@@ -60,8 +61,12 @@ def configure_prompt_rule(
     rule_id: str | None = None,
 ) -> PromptRule:
     clean_trigger = _validate_trigger(trigger)
-    delay = _validate_positive_minutes(delay_minutes, "atraso")
-    interval = _validate_positive_minutes(repeat_interval_minutes, "intervalo")
+    delay = _validate_minutes(
+        delay_minutes,
+        "atraso",
+        minimum=0 if clean_trigger in PROMPT_RULE_EVENT_TRIGGERS else 1,
+    )
+    interval = _validate_minutes(repeat_interval_minutes, "intervalo", minimum=1)
     clean_text = _validate_text(text, allow_default=not enabled)
     clean_thread = (thread_id or "").strip() or None
     occurrence_limit = _validate_occurrence_limit(max_occurrences)
@@ -111,7 +116,7 @@ def configure_prompt_rule(
         raise ControlError("Selecione uma sessao Codex exata para a regra de prompt.")
 
     current_time = time.time() if now is None else now
-    waiting_for_event = clean_trigger == "red_inactivity"
+    waiting_for_event = clean_trigger in PROMPT_RULE_EVENT_TRIGGERS
     return PromptRule(
         rule_id=stable_id,
         enabled=True,
@@ -201,10 +206,11 @@ def process_prompt_rules(
             )
             settings = _save_rule(store, profile_id, settings, rule)
 
-        if rule.trigger == "red_inactivity" and rule.occurrence_count == 0:
-            event_at = _red_inactivity_event_at(
+        if rule.trigger in PROMPT_RULE_EVENT_TRIGGERS and rule.occurrence_count == 0:
+            event_at = _prompt_rule_event_at(
                 presence_store,
                 worker_id=profile_id,
+                trigger=rule.trigger,
             )
             if event_at is None or checked_at < event_at:
                 if rule.next_due_at is not None or rule.last_state != "waiting_for_event":
@@ -219,11 +225,12 @@ def process_prompt_rules(
                     rule_id=rule.rule_id,
                 )
                 continue
-            if rule.next_due_at is None:
-                trigger_at = max(event_at, rule.armed_at or event_at)
+            trigger_at = max(event_at, rule.armed_at or event_at)
+            expected_due_at = trigger_at + rule.delay_minutes * 60
+            if rule.next_due_at != expected_due_at:
                 rule = replace(
                     rule,
-                    next_due_at=trigger_at + rule.delay_minutes * 60,
+                    next_due_at=expected_due_at,
                     last_state="armed",
                 )
                 settings = _save_rule(store, profile_id, settings, rule)
@@ -399,10 +406,11 @@ def _later_session_observation(
     return None
 
 
-def _red_inactivity_event_at(
+def _prompt_rule_event_at(
     store: PresenceStore,
     *,
     worker_id: str | None,
+    trigger: str,
 ) -> float | None:
     if worker_id is None:
         return None
@@ -413,16 +421,19 @@ def _red_inactivity_event_at(
         protocol = get_protocol(worker.protocol)
     except ValueError:
         return None
-    red_threshold = next(
-        (threshold for threshold in protocol.thresholds if threshold.level == "red"),
-        None,
-    )
-    if red_threshold is None:
-        return None
     clock = getattr(worker, protocol.monitored_clock, None)
     if clock is None:
         return None
-    return float(clock) + red_threshold.after_seconds
+    if trigger == "last_activity":
+        return float(clock)
+    level = trigger.removesuffix("_inactivity")
+    threshold = next(
+        (item for item in protocol.thresholds if item.level == level),
+        None,
+    )
+    if threshold is None:
+        return None
+    return float(clock) + threshold.after_seconds
 
 
 def _usage_available_after_due(
@@ -458,12 +469,12 @@ def _validate_trigger(value: str) -> str:
     return clean
 
 
-def _validate_positive_minutes(value: int, label: str) -> int:
+def _validate_minutes(value: int, label: str, *, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ControlError(f"O {label} da regra precisa ser inteiro.")
-    if not 1 <= value <= MAX_SCHEDULED_PROMPT_DELAY_MINUTES:
+    if not minimum <= value <= MAX_SCHEDULED_PROMPT_DELAY_MINUTES:
         raise ControlError(
-            f"O {label} da regra precisa estar entre 1 e "
+            f"O {label} da regra precisa estar entre {minimum} e "
             f"{MAX_SCHEDULED_PROMPT_DELAY_MINUTES} minutos."
         )
     return value

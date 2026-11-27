@@ -43,10 +43,10 @@ python3 verify_release.py .
 For a standalone Debian package, keep its `.sha256` sidecar beside it:
 
 ```bash
-sha256sum -c ai-presence-monitor_0.15.1-1_all.deb.sha256
+sha256sum -c ai-presence-monitor_0.15.2-1_all.deb.sha256
 python3 verify_deb.py \
-  ai-presence-monitor_0.15.1-1_all.deb \
-  --expected-version 0.15.1
+  ai-presence-monitor_0.15.2-1_all.deb \
+  --expected-version 0.15.2
 ```
 
 Stop if a checksum, source commit or offline verifier fails.
@@ -57,13 +57,13 @@ Stop if a checksum, source commit or offline verifier fails.
 
 ```bash
 ./install-linux.sh \
-  --wheel ./ai_presence_monitor-0.15.1-py3-none-any.whl
+  --wheel ./ai_presence_monitor-0.15.2-py3-none-any.whl
 ```
 
 ### Debian, Ubuntu or Linux Mint package
 
 ```bash
-sudo apt install ./ai-presence-monitor_0.15.1-1_all.deb
+sudo apt install ./ai-presence-monitor_0.15.2-1_all.deb
 /usr/bin/ai-presence --version
 ```
 

@@ -48,7 +48,15 @@ QUOTA_RECOVERY_STATES = frozenset(
         "failed_or_uncertain",
     }
 )
-PROMPT_RULE_TRIGGERS = frozenset({"after_delay", "red_inactivity"})
+PROMPT_RULE_EVENT_TRIGGERS = frozenset(
+    {
+        "last_activity",
+        "yellow_inactivity",
+        "orange_inactivity",
+        "red_inactivity",
+    }
+)
+PROMPT_RULE_TRIGGERS = frozenset({"after_delay", *PROMPT_RULE_EVENT_TRIGGERS})
 PROMPT_RULE_STATES = frozenset(
     {
         "disabled",
@@ -605,7 +613,7 @@ def _prompt_rules_value(
                     raw_rule,
                     "delay_minutes",
                     DEFAULT_SCHEDULED_PROMPT_DELAY_MINUTES,
-                    minimum=1,
+                    minimum=0,
                     maximum=MAX_SCHEDULED_PROMPT_DELAY_MINUTES,
                 ),
                 text=_required_string(
@@ -827,7 +835,7 @@ def _validate_prompt_rules(settings: ControlSettings) -> None:
             (
                 "atraso",
                 rule.delay_minutes,
-                1,
+                0 if rule.trigger in PROMPT_RULE_EVENT_TRIGGERS else 1,
                 MAX_SCHEDULED_PROMPT_DELAY_MINUTES,
             ),
             (
@@ -885,10 +893,10 @@ def _validate_prompt_rules(settings: ControlSettings) -> None:
             continue
         if rule.trigger == "after_delay" and rule.next_due_at is None:
             raise ControlError("Regra por atraso habilitada exige vencimento.")
-        if rule.trigger == "red_inactivity" and rule.next_due_at is None:
+        if rule.trigger in PROMPT_RULE_EVENT_TRIGGERS and rule.next_due_at is None:
             if rule.last_state != "waiting_for_event":
                 raise ControlError(
-                    "Regra por inatividade sem vencimento precisa aguardar o evento."
+                    "Regra por evento sem vencimento precisa aguardar o evento."
                 )
 
 

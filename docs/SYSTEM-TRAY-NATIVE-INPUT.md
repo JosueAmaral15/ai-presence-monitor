@@ -200,7 +200,8 @@ Nas preferencias:
 1. selecione o worker em **Project or agent**;
 2. pressione `+` para adicionar uma regra;
 3. marque **Enabled** e escolha uma sessao exata do mesmo worker;
-4. escolha **After arming** ou **After red inactivity**;
+4. escolha **After arming**, **After last activity**, **After yellow
+   inactivity**, **After orange inactivity** ou **After red inactivity**;
 5. informe **Delay** e **Prompt**; os defaults sao `270 min` e `continue`;
 6. opcionalmente marque **Require available Codex usage**;
 7. se desejar repeticao, marque **Repeat after confirmed session activity**,
@@ -213,16 +214,19 @@ reativar uma regra rearma a contagem. Desmarcar **Enabled** preserva os campos,
 mas cancela a execucao pendente.
 
 Rearmar zera ocorrencias, tentativa anterior, espera de confirmacao e
-vencimento. Se o worker ja estiver vermelho, o novo atraso comeca no instante
+vencimento. Se o evento escolhido ja ocorreu, o novo atraso comeca no instante
 do rearmamento, sem reutilizar o inicio do episodio antigo. Atividade valida
-antes do primeiro envio cancela esse vencimento e exige um novo vermelho.
+antes do primeiro envio recalcula o vencimento a partir do novo relogio.
 
-No gatilho vermelho, o atraso comeca depois que o relogio real atinge:
+Nos gatilhos de inatividade, o atraso comeca depois que o relogio real atinge:
 
-| Protocolo | Relogio | Vermelho |
-|---|---|---|
-| Protocolo 1 | `last_signal_at` | 30 minutos |
-| Protocolo 2 | `last_activity_at` | 15 minutos |
+| Protocolo | Relogio | Amarelo | Laranja | Vermelho |
+|---|---|---:|---:|---:|
+| Protocolo 1 | `last_signal_at` | 7 min | 15 min | 30 min |
+| Protocolo 2 | `last_activity_at` | 5 min | 10 min | 15 min |
+
+**After last activity** usa o relogio sem somar threshold. Gatilhos por evento
+aceitam `0 min`; **After arming** continua exigindo pelo menos um minuto.
 
 Um worker ausente ou com protocolo/relogio invalido permanece aguardando. Um
 `finish` atualiza o relogio e suprime os alertas do worker `idle`, mas nao
@@ -246,8 +250,8 @@ systemctl --user enable --now ai-presence-prompt-rule-observer.service
 ```
 
 Esse servico possui todas as fases das Prompt Rules modernas. Para um gatilho
-vermelho, ele primeiro observa o relogio real e grava o prazo posterior a
-duracao vermelha sem consultar a conta. Somente quando uma regra condicionada
+por atividade ou inatividade, ele primeiro observa o relogio real e grava o
+prazo posterior ao evento sem consultar a conta. Somente quando uma regra condicionada
 vence ele le a disponibilidade e avalia a segunda condicao. A bandeja nao
 despacha essas regras, evitando dois proprietarios do mesmo envio.
 

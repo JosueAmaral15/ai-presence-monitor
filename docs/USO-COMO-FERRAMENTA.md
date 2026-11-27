@@ -176,6 +176,13 @@ inalterada preserva seu vencimento. Reabilitar a regra ou alterar qualquer
 campo cria um novo ciclo, zera ocorrencias e tentativas anteriores e reinicia a
 contagem.
 
+O gatilho pode usar o armamento, a ultima atividade real ou os pontos
+canonicos amarelo, laranja e vermelho. Regras baseadas em evento aceitam atraso
+zero. A ultima atividade usa diretamente `last_signal_at` no Protocolo 1 e
+`last_activity_at` no Protocolo 2; os outros gatilhos somam o threshold do
+protocolo. Nova atividade antes do despacho invalida o prazo anterior e rearma
+a regra a partir do novo relogio.
+
 O checkbox **Require available Codex usage** acrescenta uma segunda condicao.
 Depois que atraso e gatilho forem satisfeitos, a regra exige uma evidencia
 sanitizada `usage_available` do mesmo worker e da mesma sessao, observada
@@ -196,7 +203,7 @@ registra a observacao daquele ciclo como desconhecida, mantem regras e
 transicoes armadas e nao envia nenhum prompt. O proximo ciclo saudavel retoma a
 avaliacao normal. Se `systemctl --user is-active
 ai-presence-prompt-rule-observer.service` nao retornar `active`, consulte o
-journal; a versao 0.15.1 impede que essa falha temporaria, por si so, encerre o
+journal; a versao 0.15.2 impede que essa falha temporaria, por si so, encerre o
 servico.
 
 ### Recuperacao independente de disponibilidade

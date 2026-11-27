@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 072 - Inactivity Prompt Rule triggers
+
+- [x] Trigger names are allowlisted and unknown values fail closed.
+- [x] Last-activity, yellow, orange and red events use only the worker's
+      protocol and canonical monitored clock.
+- [x] Zero delay is accepted only for event-based triggers; repetition
+      intervals remain positive and bounded.
+- [x] New activity before dispatch recalculates the deadline and cannot consume
+      an occurrence by itself.
+- [x] Existing native-input, task-automation, exact-session, usage and
+      confirmation gates remain mandatory.
+
+### Residual risk
+
+An immediate event rule may become due as soon as the user saves it when the
+worker already has a valid activity clock. Saving the enabled rule is the human
+authorization for that configured profile; transport remains preliminary and
+does not prove that the agent processed the message.
+
 ## Task 071 - Provider-read resilience
 
 - [x] A temporary Codex App Server account-read failure terminates neither the

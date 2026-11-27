@@ -27,8 +27,9 @@ The project also provides:
   user's mouse or keyboard;
 - an optional system tray for automation permissions, local/remote input, and
   opt-in deduplicated desktop notifications;
-- persistent per-worker prompt rules with delay, red-inactivity, optional
-  Codex usage availability and bounded repetition through native Codex input;
+- persistent per-worker prompt rules based on arming, last activity, canonical
+  yellow/orange/red inactivity, optional Codex usage availability and bounded
+  repetition through native Codex input;
 - immediate `continue` input with native-first transport and guarded GUI fallback;
 - one-shot red alerts with a bounded local alarm;
 - stable Linux operational adapters, with preserved Windows adapters behind an
@@ -114,13 +115,13 @@ is never described as proof that Codex interpreted a message.
 
 ## Installation
 
-AI Presence Monitor 0.15.1 is prepared as a checksummed Linux release
+AI Presence Monitor 0.15.2 is prepared as a checksummed Linux release
 bundle. Verify the archive sidecar and extracted bundle before installation:
 
 ```bash
 sha256sum -c SHA256SUMS
 python3 verify_release.py .
-./install-linux.sh --wheel ./ai_presence_monitor-0.15.1-py3-none-any.whl
+./install-linux.sh --wheel ./ai_presence_monitor-0.15.2-py3-none-any.whl
 ai-presence --version
 ```
 
@@ -134,8 +135,8 @@ The same bundle includes an `Architecture: all` Debian package for Debian 12,
 Ubuntu 22.04/24.04 and compatible Linux Mint releases:
 
 ```bash
-sha256sum -c ai-presence-monitor_0.15.1-1_all.deb.sha256
-sudo apt install ./ai-presence-monitor_0.15.1-1_all.deb
+sha256sum -c ai-presence-monitor_0.15.2-1_all.deb.sha256
+sudo apt install ./ai-presence-monitor_0.15.2-1_all.deb
 /usr/bin/ai-presence --version
 ```
 
@@ -688,9 +689,11 @@ project or agent profile and add one or more rules. Each rule stores its exact
 session, enabled state, trigger, delay, prompt, repetition interval and maximum
 send count independently for that worker. Defaults are 270 minutes, `continue`
 and three sends when bounded repetition is enabled. A rule may start after it
-is armed or after the protocol red-duration point: 30 minutes in Protocol 1 or
-15 minutes in Protocol 2, followed by the rule's delay. A real `finish` event
-restarts that inactivity clock but does not cancel an explicitly armed rule.
+is armed, after the worker's last canonical activity, or after the protocol
+yellow, orange or red inactivity point, followed by the rule's delay.
+Event-based rules accept a zero-minute delay. Protocol 1 uses 7/15/30 minutes
+and Protocol 2 uses 5/10/15 minutes. A real `finish` event restarts that
+inactivity clock but does not cancel an explicitly armed rule.
 One-shot rules are
 disarmed before transport. Repeating rules pause after every send until a later
 hook from the same exact session is observed; failure or uncertainty disables

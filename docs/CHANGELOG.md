@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased - v0.15.1
+## Unreleased - v0.15.2
+
+- Added Prompt Rule triggers for last activity and canonical yellow and orange
+  inactivity while preserving arming and red-inactivity triggers.
+- Added zero-minute delay for event-based rules and deadline recalculation
+  after new canonical activity.
 
 - Kept the continuous automation observer alive when the Codex App Server
   temporarily rejects or cannot complete a rate-limit read. The cycle remains

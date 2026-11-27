@@ -192,6 +192,40 @@ class ControlStoreTests(unittest.TestCase):
             self.assertEqual(rule.next_due_at, 13_600.0)
             self.assertFalse(rule.require_usage_available)
 
+    def test_new_inactivity_triggers_and_zero_delay_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "control.json"
+            store = ControlStore(path, ControlSettings())
+
+            for trigger in (
+                "last_activity",
+                "yellow_inactivity",
+                "orange_inactivity",
+                "red_inactivity",
+            ):
+                with self.subTest(trigger=trigger):
+                    rule = PromptRule(
+                        rule_id=f"rule-{trigger}",
+                        enabled=True,
+                        thread_id="session-1",
+                        trigger=trigger,
+                        delay_minutes=0,
+                        text="continue",
+                        repeat_interval_minutes=1,
+                        armed_at=1_000.0,
+                        last_state="waiting_for_event",
+                    )
+                    store.save(
+                        replace(
+                            ControlSettings(native_input_enabled=True),
+                            prompt_rules=(rule,),
+                        ),
+                        trigger,
+                    )
+                    saved = store.load(trigger).prompt_rules[0]
+                    self.assertEqual(saved.trigger, trigger)
+                    self.assertEqual(saved.delay_minutes, 0)
+
     def test_profiles_inherit_global_defaults_and_remain_isolated(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "control.json"

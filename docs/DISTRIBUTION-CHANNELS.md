@@ -33,7 +33,7 @@ release manifest source commit are identical.
 The release `.deb` can be attached to GitHub and installed with:
 
 ```bash
-sudo apt install ./ai-presence-monitor_0.15.1-1_all.deb
+sudo apt install ./ai-presence-monitor_0.15.2-1_all.deb
 ```
 
 This is an official project artifact, but it is not an APT repository. Users
@@ -156,5 +156,5 @@ The most useful next improvements for first-time users are:
   maintainer scripts;
 - translations kept separate from command and state identifiers.
 
-These are product enhancements, not prerequisites for the verified `0.15.1`
+These are product enhancements, not prerequisites for the verified `0.15.2`
 CLI and Debian release.

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from ai_presence_monitor.codex_input import CodexInputError, CodexInputResult
-from ai_presence_monitor.control import ControlSettings, ControlStore
+from ai_presence_monitor.control import ControlError, ControlSettings, ControlStore
 from ai_presence_monitor.diagnostics import (
     DiagnosticStore,
     EvidenceKind,
@@ -57,6 +57,61 @@ def configured_settings(*rules: object) -> ControlSettings:
 
 
 class PromptRuleTests(unittest.TestCase):
+    def test_after_arming_still_requires_a_positive_delay(self) -> None:
+        with self.assertRaisesRegex(ControlError, "entre 1 e"):
+            configure_prompt_rule(
+                None,
+                enabled=True,
+                thread_id="session-1",
+                trigger="after_delay",
+                delay_minutes=0,
+                text="continue",
+                repeat_enabled=False,
+                repeat_interval_minutes=1,
+            )
+
+    def test_last_activity_trigger_accepts_zero_delay_and_dispatches_immediately(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            control = ControlStore(root / "control.json", ControlSettings())
+            presence = PresenceStore(root / "presence.db")
+            with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
+                presence.record_event(
+                    worker_id="worker-last-activity",
+                    computer="computer",
+                    ia_name="codex",
+                    protocol="protocol2",
+                    event_type="start",
+                    task="task",
+                )
+            rule = configure_prompt_rule(
+                None,
+                enabled=True,
+                thread_id="session-1",
+                trigger="last_activity",
+                delay_minutes=0,
+                text="continue now",
+                repeat_enabled=False,
+                repeat_interval_minutes=1,
+                now=1_000.0,
+                rule_id="last-activity-rule",
+            )
+            control.save(configured_settings(rule), "worker-last-activity")
+            client = FakeClient()
+
+            result = process_prompt_rules(
+                store=control,
+                profile_id="worker-last-activity",
+                presence_store=presence,
+                now=1_000.0,
+                client=client,  # type: ignore[arg-type]
+            )
+
+            self.assertEqual(result.state, "dispatch_started")
+            self.assertEqual(client.calls, [("session-1", "continue now")])
+
     def test_disable_all_rules_preserves_configuration_and_clears_runtime(self) -> None:
         rule = configure_prompt_rule(
             None,
@@ -648,6 +703,129 @@ class PromptRuleTests(unittest.TestCase):
                 self.assertEqual(delayed.state, "waiting")
                 self.assertEqual(sent.state, "dispatch_started")
                 self.assertEqual(len(client.calls), 1)
+
+    def test_yellow_and_orange_triggers_use_each_protocol_threshold(self) -> None:
+        cases = (
+            ("protocol1", "yellow_inactivity", 1_420.0),
+            ("protocol1", "orange_inactivity", 1_900.0),
+            ("protocol2", "yellow_inactivity", 1_300.0),
+            ("protocol2", "orange_inactivity", 1_600.0),
+        )
+        for protocol, trigger, event_at in cases:
+            with self.subTest(protocol=protocol, trigger=trigger), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                control = ControlStore(root / "control.json", ControlSettings())
+                presence = PresenceStore(root / "presence.db")
+                worker_id = f"worker-{protocol}-{trigger}"
+                with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
+                    presence.record_event(
+                        worker_id=worker_id,
+                        computer="computer",
+                        ia_name="codex",
+                        protocol=protocol,
+                        event_type="start",
+                        task="task",
+                    )
+                rule = configure_prompt_rule(
+                    None,
+                    enabled=True,
+                    thread_id="session-1",
+                    trigger=trigger,
+                    delay_minutes=0,
+                    text="continue",
+                    repeat_enabled=False,
+                    repeat_interval_minutes=1,
+                    now=1_000.0,
+                    rule_id=f"{trigger}-rule",
+                )
+                control.save(configured_settings(rule), worker_id)
+                client = FakeClient()
+
+                before = process_prompt_rules(
+                    store=control,
+                    profile_id=worker_id,
+                    presence_store=presence,
+                    now=event_at - 1,
+                    client=client,  # type: ignore[arg-type]
+                )
+                sent = process_prompt_rules(
+                    store=control,
+                    profile_id=worker_id,
+                    presence_store=presence,
+                    now=event_at,
+                    client=client,  # type: ignore[arg-type]
+                )
+
+                self.assertEqual(before.state, "waiting_for_event")
+                self.assertEqual(sent.state, "dispatch_started")
+                self.assertEqual(client.calls, [("session-1", "continue")])
+
+    def test_new_activity_recalculates_an_existing_event_deadline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            control = ControlStore(root / "control.json", ControlSettings())
+            presence = PresenceStore(root / "presence.db")
+            with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
+                presence.record_event(
+                    worker_id="worker-rearm",
+                    computer="computer",
+                    ia_name="codex",
+                    protocol="protocol2",
+                    event_type="start",
+                    task="task",
+                )
+            rule = configure_prompt_rule(
+                None,
+                enabled=True,
+                thread_id="session-1",
+                trigger="orange_inactivity",
+                delay_minutes=10,
+                text="continue",
+                repeat_enabled=False,
+                repeat_interval_minutes=1,
+                now=1_000.0,
+                rule_id="orange-rearm-rule",
+            )
+            control.save(configured_settings(rule), "worker-rearm")
+            client = FakeClient()
+
+            initially_due = process_prompt_rules(
+                store=control,
+                profile_id="worker-rearm",
+                presence_store=presence,
+                now=1_600.0,
+                client=client,  # type: ignore[arg-type]
+            )
+            with patch("ai_presence_monitor.store.time.time", return_value=1_700.0):
+                presence.record_event(
+                    worker_id="worker-rearm",
+                    computer="computer",
+                    ia_name="codex",
+                    protocol="protocol2",
+                    event_type="observation:codex:after_agent",
+                    message="codex hook after_agent session=session-1",
+                    task="task",
+                )
+            reset = process_prompt_rules(
+                store=control,
+                profile_id="worker-rearm",
+                presence_store=presence,
+                now=1_800.0,
+                client=client,  # type: ignore[arg-type]
+            )
+            recalculated = process_prompt_rules(
+                store=control,
+                profile_id="worker-rearm",
+                presence_store=presence,
+                now=2_300.0,
+                client=client,  # type: ignore[arg-type]
+            )
+
+            self.assertEqual(initially_due.due_at, 2_200.0)
+            self.assertEqual(reset.state, "waiting_for_event")
+            self.assertEqual(recalculated.state, "waiting")
+            self.assertEqual(recalculated.due_at, 2_900.0)
+            self.assertEqual(client.calls, [])
 
     def test_protocol2_idle_worker_dispatches_271_minutes_after_red_duration(
         self,

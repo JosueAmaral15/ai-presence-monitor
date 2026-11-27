@@ -241,6 +241,15 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.trigger = QComboBox()
             self.trigger.addItem("After arming", "after_delay")
             if profile_id is not None:
+                self.trigger.addItem("After last activity", "last_activity")
+                self.trigger.addItem(
+                    "After yellow inactivity",
+                    "yellow_inactivity",
+                )
+                self.trigger.addItem(
+                    "After orange inactivity",
+                    "orange_inactivity",
+                )
                 self.trigger.addItem("After red inactivity", "red_inactivity")
             trigger = rule.trigger if rule else "after_delay"
             trigger_index = self.trigger.findData(trigger)
@@ -262,7 +271,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             layout.addWidget(self.session, 1, 1, 1, 2)
 
             self.delay = QSpinBox()
-            self.delay.setRange(1, MAX_SCHEDULED_PROMPT_DELAY_MINUTES)
+            self.delay.setRange(0, MAX_SCHEDULED_PROMPT_DELAY_MINUTES)
             self.delay.setSuffix(" min")
             self.delay.setValue(
                 rule.delay_minutes if rule else DEFAULT_SCHEDULED_PROMPT_DELAY_MINUTES
@@ -910,11 +919,14 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 f"Armed for {due:%Y-%m-%d %H:%M:%S %Z}; "
                 f"{rule.occurrence_count}/{rule.max_occurrences} sends used."
             )
-        if rule.enabled and rule.trigger == "red_inactivity":
-            return (
-                "Waiting for the protocol red-duration point, then the "
-                "configured delay."
-            )
+        event_labels = {
+            "last_activity": "last activity",
+            "yellow_inactivity": "protocol yellow inactivity",
+            "orange_inactivity": "protocol orange inactivity",
+            "red_inactivity": "protocol red inactivity",
+        }
+        if rule.enabled and rule.trigger in event_labels:
+            return f"Waiting for {event_labels[rule.trigger]}, then the configured delay."
         labels = {
             "dispatching": "Dispatch was claimed; automatic retry is disabled.",
             "dispatch_started": "Dispatch started; await later session evidence.",
@@ -927,18 +939,37 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
 
     if preferences_check_only:
         preferences_dialog = PreferencesDialog()
+        rule_editor = PromptRuleEditor(
+            rule=None,
+            profile_id="preferences-check",
+            remove_callback=lambda _editor: None,
+        )
         preferences_dialog.show()
         app.processEvents()
         labels = tuple(
             preferences_dialog.tabs.tabText(index)
             for index in range(preferences_dialog.tabs.count())
         )
+        trigger_values = tuple(
+            rule_editor.trigger.itemData(index)
+            for index in range(rule_editor.trigger.count())
+        )
         if (
             not preferences_dialog.isVisible()
             or labels != ("Controls", "Prompt rules", "Availability recovery")
             or preferences_dialog.availability_text.maxLength()
             != MAX_SCHEDULED_PROMPT_TEXT_LENGTH
+            or trigger_values
+            != (
+                "after_delay",
+                "last_activity",
+                "yellow_inactivity",
+                "orange_inactivity",
+                "red_inactivity",
+            )
+            or rule_editor.delay.minimum() != 0
         ):
+            rule_editor.close()
             preferences_dialog.close()
             if owned_app:
                 app.quit()
@@ -949,6 +980,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             "Preferencias construidas com Controls, Prompt rules e "
             "Availability recovery."
         )
+        rule_editor.close()
         preferences_dialog.close()
         if owned_app:
             app.quit()

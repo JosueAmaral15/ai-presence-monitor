@@ -231,7 +231,7 @@ def _manual_text(command: str) -> str:
         "ai-presence-tray": "run the optional graphical system tray",
     }[command]
     return (
-        f".TH {command.upper()} 1 \"20 November 2026\" \"AI Presence Monitor\"\n"
+        f".TH {command.upper()} 1 \"27 November 2026\" \"AI Presence Monitor\"\n"
         ".SH NAME\n"
         f"{command} \\- {description}\n"
         ".SH SYNOPSIS\n"
@@ -310,9 +310,9 @@ License: Apache-2.0
 def _changelog_text(version: str, maintainer: str) -> str:
     return (
         f"{PACKAGE_NAME} ({version}) stable; urgency=medium\n\n"
-        "  * Update the verified Linux package and first-run documentation.\n"
+        "  * Add last-activity, yellow and orange Prompt Rule triggers.\n"
         "  * Keep automation observers alive after temporary provider errors.\n\n"
-        f" -- {maintainer}  Fri, 20 Nov 2026 14:00:00 -0300\n"
+        f" -- {maintainer}  Fri, 27 Nov 2026 16:00:00 -0300\n"
     )
 
 

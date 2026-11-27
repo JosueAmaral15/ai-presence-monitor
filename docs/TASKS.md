@@ -2,10 +2,36 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 072 - Gatilhos de inatividade para Prompt Rules
+
+**Prioridade**: Alta
+**Status**: candidato 0.15.2 em validacao
+**Plano**: `docs/planning/TASK-072-inactivity-prompt-triggers.md`
+**Objetivo**: permitir prompts baseados no ultimo relogio real de atividade e
+nos pontos canonicos amarelo e laranja, preservando o gatilho vermelho e as
+regras existentes.
+
+- [x] Adicionar gatilhos por ultima atividade, amarelo e laranja.
+- [x] Permitir atraso zero para despacho imediato apos o evento escolhido.
+- [x] Generalizar o scheduler sem alterar repeticao, confirmacao ou usage gate.
+- [x] Expor os gatilhos na bandeja com estados compreensiveis.
+- [x] Preservar leitura e persistencia das regras existentes.
+- [x] Cobrir Protocolos 1 e 2, rearmamento por nova atividade e despacho.
+- [x] Atualizar documentacao, changelog e versao; artefatos ainda pendentes.
+- [ ] Executar matrizes, CI hospedado e upgrade transacional unico autorizado.
+- [ ] Promover para `develop` e `main` somente apos validacao operacional.
+
+**Evidencia local (2026-11-27)**: o quality gate passou 411 testes duas vezes,
+cobertura total de 87%, Ruff, mypy, sintaxe shell, build de sdist/wheel e
+`git diff --check`. A construcao Qt offscreen verificou os cinco valores exatos
+do seletor e o atraso minimo zero para regras baseadas em evento. Matrizes,
+pacotes, CI hospedado e validacao do runtime instalado ainda sao gates
+pendentes, portanto esta evidencia nao promove a versao por si so.
+
 ### Task 071 - Release 0.15.1, pacote Debian e onboarding
 
 **Prioridade**: Critica
-**Status**: candidato Linux validado; upgrade operacional e promocao pendentes
+**Status**: candidato 0.15.1 validado e supersedido pela Task 072
 **Plano**: `docs/planning/TASK-071-release-0151-onboarding.md`
 **Objetivo**: corrigir a falha do observer continuo, produzir uma release Linux
 verificavel com `.deb` atualizado e tornar instalacao e primeiro uso claros
@@ -21,6 +47,10 @@ para pessoas sem experiencia previa com o projeto.
 - [ ] Validar upgrade operacional `0.15.0 -> 0.15.1` e servicos.
 - [ ] Obter CI hospedado verde no commit candidato.
 - [ ] Promover `develop` para `main`, criar tag e preparar assets de upload.
+
+O candidato `0.15.1` nao foi instalado, promovido para `main` nem publicado. A
+Task 072 incorpora suas correcoes e onboarding na versao `0.15.2`; os gates
+operacionais e de publicacao passam a pertencer ao novo candidato.
 
 **Evidencia candidata (2026-11-27)**: o quality gate passou 406 testes duas
 vezes, cobertura total de 87%, Ruff, mypy, sintaxe shell, build e diff limpo.

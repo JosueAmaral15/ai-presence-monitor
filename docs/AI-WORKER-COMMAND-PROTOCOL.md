@@ -145,9 +145,9 @@ sessao, com TTL valido e observado depois do vencimento. O AI-worker nao deve
 fabricar evidencia, remover o gate nem substituir estado ausente ou
 desconhecido por disponibilidade presumida.
 
-Para `red_inactivity`, o mesmo servico observa o ultimo relogio real do
-protocolo, cria o prazo depois da duracao vermelha e continua sem consultar a
-conta ate esse prazo vencer. Um `finish` real atualiza esse relogio e deixa o
+Para gatilhos de atividade ou inatividade, o mesmo servico observa o ultimo
+relogio real do protocolo, cria o prazo no evento escolhido e continua sem
+consultar a conta ate esse prazo vencer. Um `finish` real atualiza esse relogio e deixa o
 worker `idle`, suprimindo alertas, mas uma regra explicitamente armada continua
 sua contagem independente.
 
@@ -347,8 +347,10 @@ do hook mais recente do mesmo worker. Nunca escolha outra sessao para contornar
 uma falha. Consulte [SYSTEM-TRAY-NATIVE-INPUT.md](SYSTEM-TRAY-NATIVE-INPUT.md).
 
 A bandeja possui regras humanas persistentes de prompt por `worker_id`. Elas
-podem ser one-shot ou repetitivas e usar atraso desde a ativacao ou desde o
-vermelho canonico do protocolo. Repeticoes sao limitadas e ficam pausadas ate
+podem ser one-shot ou repetitivas e usar atraso desde a ativacao, desde a
+ultima atividade real ou desde os pontos amarelo, laranja e vermelho do
+protocolo. Regras por evento aceitam atraso zero. Repeticoes sao limitadas e
+ficam pausadas ate
 um hook posterior da mesma sessao exata. Um AI-worker pode consultar o estado
 sanitizado por `control show --profile WORKER_ID`, mas nao deve armar,
 postergar, remover ou editar regras em nome do usuario.

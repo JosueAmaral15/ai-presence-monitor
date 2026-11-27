@@ -2,7 +2,7 @@
 
 ## Product Status
 
-AI Presence Monitor 0.15.1 is a Linux release candidate. It is suitable for
+AI Presence Monitor 0.15.2 is a Linux release candidate. It is suitable for
 controlled local evaluation across multiple projects and Linux computers after
 the documented installation and verification gates pass. It is not a hosted
 service, public SaaS, package-index distribution, stable release or multi-tenant
@@ -27,8 +27,8 @@ security boundary.
 Linux Mint 21.3 is the current real workstation baseline. Debian 12, Ubuntu
 22.04 and Ubuntu 24.04 package installation, CLI, SQLite and removal are
 validated in disposable containers. Ubuntu-compatible hosted
-jobs are defined but are not considered passing while GitHub executes zero
-steps because of the account billing lock. Other Linux distributions are
+jobs validate CPython 3.10, 3.11 and 3.12 on every pushed candidate. Other
+Linux distributions are
 supported at the base CLI level when they provide a supported CPython, SQLite
 and standard POSIX user environment. Distribution-specific service, desktop or
 audio behavior is best effort until validated there.
@@ -38,7 +38,7 @@ audio behavior is best effort until validated there.
 - Windows runtime is preserved but disabled and unsupported for this release.
 - Wayland GUI mouse/keyboard fallback is unsupported. Native `codex queue`
   remains the preferred transport when available.
-- Python 3.9 and Python 3.13 or newer are outside the 0.15.1 support contract.
+- Python 3.9 and Python 3.13 or newer are outside the 0.15.2 support contract.
 - Shared multi-user databases and containers are not supported deployment
   targets; containers are package-compatibility test environments only.
 - Public Internet endpoints, inbound web servers and automatic package

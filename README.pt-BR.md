@@ -79,13 +79,13 @@ Guia detalhado do `.env` e dos dados necessarios:
 - [docs/SUPPORT.md](docs/SUPPORT.md)
 - [docs/RELEASING.md](docs/RELEASING.md)
 
-Na release Linux 0.15.1, valide o sidecar do arquivo canonico, o bundle
+Na release Linux 0.15.2, valide o sidecar do arquivo canonico, o bundle
 extraido e use o instalador incluido:
 
 ```bash
 sha256sum -c SHA256SUMS
 python3 verify_release.py .
-./install-linux.sh --wheel ./ai_presence_monitor-0.15.1-py3-none-any.whl
+./install-linux.sh --wheel ./ai_presence_monitor-0.15.2-py3-none-any.whl
 ai-presence --version
 ```
 
@@ -406,6 +406,11 @@ conta novamente o atraso. Se uma regra com gatilho vermelho ja estiver em
 inatividade vermelha, o novo atraso parte do rearmamento, sem reutilizar o
 evento antigo. Atividade valida antes do primeiro envio cancela esse vencimento
 e faz a regra aguardar um novo vermelho.
+
+Os gatilhos podem partir do armamento, da ultima atividade canonica ou dos
+pontos amarelo, laranja e vermelho do protocolo. Gatilhos por evento aceitam
+atraso `0` para envio imediato. O Protocolo 1 usa 7/15/30 minutos e o Protocolo
+2 usa 5/10/15 minutos; nova atividade antes do envio recalcula o vencimento.
 
 Um agente pode suspender toda a automacao do worker derivado do diretorio e
 escopo correntes com `ai-presence disable-current-automation`, ou somente suas
