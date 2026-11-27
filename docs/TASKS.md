@@ -18,7 +18,8 @@ regras existentes.
 - [x] Preservar leitura e persistencia das regras existentes.
 - [x] Cobrir Protocolos 1 e 2, rearmamento por nova atividade e despacho.
 - [x] Atualizar documentacao, changelog e versao; artefatos ainda pendentes.
-- [ ] Executar matrizes, CI hospedado e upgrade transacional unico autorizado.
+- [x] Executar matrizes, CI hospedado e gates dos pacotes candidatos.
+- [ ] Executar upgrade transacional unico autorizado e validar o runtime.
 - [ ] Promover para `develop` e `main` somente apos validacao operacional.
 
 **Evidencia local (2026-11-27)**: o quality gate passou 411 testes duas vezes,
@@ -27,6 +28,13 @@ cobertura total de 87%, Ruff, mypy, sintaxe shell, build de sdist/wheel e
 do seletor e o atraso minimo zero para regras baseadas em evento. Matrizes,
 pacotes, CI hospedado e validacao do runtime instalado ainda sao gates
 pendentes, portanto esta evidencia nao promove a versao por si so.
+
+**Evidencia de pacote e CI (2026-11-27)**: a matriz repetiu os 411 testes em
+Python 3.10, 3.11 e 3.12. O CI hospedado `Quality` concluiu com sucesso para o
+commit candidato `30fa774`. O release gate verificou o bundle e seus checksums;
+o `.deb` `0.15.2-1` passou `lintian` e instalacao, schema 4, integridade e
+remocao em Debian 12, Ubuntu 22.04 e Ubuntu 24.04. O bundle final sera
+reconstruido a partir do commit documental exato antes do upgrade.
 
 ### Task 071 - Release 0.15.1, pacote Debian e onboarding
 

@@ -61,3 +61,11 @@ coverage runs, 87% total coverage, Ruff, mypy, shell syntax, package build and
 trigger values and the zero-minute minimum for event rules. Python and Debian
 matrices, hosted CI, the authorized installed-runtime upgrade and branch
 promotion remain separate gates.
+
+The Python 3.10, 3.11 and 3.12 matrix subsequently passed all 411 tests. Hosted
+`Quality` CI succeeded for candidate commit `30fa774`. The release gate
+verified the candidate bundle and checksums, while `lintian` and the container
+matrix installed, initialized schema 4, checked integrity and removed Debian
+package `0.15.2-1` on Debian 12, Ubuntu 22.04 and Ubuntu 24.04. A final bundle
+must still be rebuilt from the exact documentation commit before the authorized
+runtime upgrade.
