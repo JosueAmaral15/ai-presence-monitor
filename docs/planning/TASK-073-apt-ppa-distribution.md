@@ -1,0 +1,97 @@
+# Task 073 - APT and PPA Distribution
+
+## Goal
+
+Turn the validated standalone Debian artifact into a policy-oriented Debian
+source package that can be built by Launchpad and consumed through APT on
+supported Ubuntu and Linux Mint systems. Preserve the existing standalone
+`.deb` release path until repository upgrades have passed an isolated E2E.
+
+## Current State
+
+- Version `0.15.2` has a validated architecture-independent `.deb`.
+- Debian 12, Ubuntu 22.04 and Ubuntu 24.04 installation matrices pass for the
+  standalone artifact.
+- The project does not yet contain a Debian source package, signed repository
+  metadata or a Launchpad PPA.
+- External publication, account creation, key upload and namespace reservation
+  remain operator actions and require separate explicit authorization.
+
+## Phase 1 - Source Package
+
+1. Add Debian source metadata under `debian/` with debhelper compatibility,
+   Apache-2.0 copyright data and explicit runtime dependencies.
+2. Install the Python package, fixed command wrappers, launcher, example
+   configuration and operator documentation without downloading dependencies
+   during the package build.
+3. Add an `autopkgtest` smoke test covering version discovery, initialization,
+   schema inspection and bounded diagnostics.
+4. Add a deterministic source-package builder that creates the upstream
+   tarball and unsigned `.dsc`, Debian tarball, build-info and changes files
+   from an exact clean commit.
+
+## Phase 2 - Validation
+
+1. Add static tests that keep Debian metadata, project version, command entry
+   points and supported Python range aligned.
+2. Build the binary package through `dpkg-buildpackage`, independently from the
+   existing custom `.deb` builder.
+3. Run `lintian` and isolated install, initialization, schema, doctor, upgrade
+   and removal checks.
+4. Exercise source-built packages on Debian 12, Ubuntu 22.04 and Ubuntu 24.04.
+5. Retain the standalone package matrix as a regression gate until APT
+   repository delivery is proven.
+
+## Phase 3 - Staging PPA Runbook
+
+1. Document Launchpad account, OpenPGP public-key and PPA prerequisites without
+   collecting or storing private-key material in the repository.
+2. Document signing with `debsign`, upload with `dput`, build-status inspection
+   and package installation from a staging PPA.
+3. Define an E2E that publishes a second package revision and proves normal
+   `apt upgrade`, configuration preservation and clean removal.
+4. Define rollback as publishing a newer Debian revision containing the last
+   known-good application version; never rewrite an already published version.
+
+## Phase 4 - Stable Channels
+
+1. Promote the exact source package from staging to a stable PPA only after all
+   local, hosted and installed-package gates pass.
+2. Prepare TestPyPI and PyPI for the base CLI with Trusted Publishing; document
+   that Python packaging does not install the system integration.
+3. Treat Debian archive sponsorship, Fedora COPR/RPM, Arch AUR and Snap classic
+   review as independent later tasks with their own platform matrices.
+
+## Gates
+
+- repository and generated source trees contain no `.env`, token, webhook,
+  private key or private runtime database;
+- `dpkg-buildpackage` builds from source without network access;
+- `lintian`, unit tests, quality gate and Python matrix pass;
+- source-built package passes the Debian/Ubuntu container matrix;
+- staging PPA installs and upgrades through APT on real or disposable Ubuntu
+  and Linux Mint systems;
+- package version, source commit, tag and publication artifacts are traceable;
+- stable PPA publication receives explicit authorization at the external
+  boundary.
+
+## Rollback
+
+Before external publication, rollback is deletion of generated artifacts and
+reversion of this task branch. After a PPA upload, published versions are
+immutable: disable the affected PPA entry if necessary and publish a higher
+Debian revision built from the last known-good source. User configuration and
+SQLite data must not be removed by package rollback or ordinary uninstall.
+
+## Operator Inputs
+
+The operator will eventually need to provide or confirm:
+
+- a Launchpad account and accepted Launchpad terms;
+- the public fingerprint of a locally controlled OpenPGP signing key;
+- the desired staging and stable PPA names;
+- the maintainer name and email used for signed uploads;
+- explicit authorization for each external upload.
+
+The private signing key, passphrase, `.env` and service credentials must never
+be sent to an AI-worker, committed or written into build scripts.

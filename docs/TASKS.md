@@ -2,6 +2,31 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 073 - Distribuicao APT e PPA
+
+**Prioridade**: Alta
+**Status**: em andamento; plano registrado e implementacao local iniciada
+**Plano**: `docs/planning/TASK-073-apt-ppa-distribution.md`
+**Objetivo**: transformar o `.deb` standalone validado em pacote-fonte Debian
+reproduzivel e pronto para um PPA de staging, permitindo instalacao e upgrades
+normais pelo APT em Ubuntu e Linux Mint compativel.
+
+- [x] Registrar fases, gates, rollback e limite de publicacao externa.
+- [ ] Adicionar metadata Debian, wrappers, documentacao e autopkgtest.
+- [ ] Construir pacote-fonte deterministico a partir de commit limpo.
+- [ ] Validar build binario independente, lintian e testes estaticos.
+- [ ] Executar matriz de pacote-fonte em Debian 12 e Ubuntu 22.04/24.04.
+- [ ] Documentar assinatura, upload, instalacao, upgrade e rollback no PPA.
+- [ ] Executar E2E em PPA de staging somente apos configuracao e autorizacao.
+- [ ] Publicar PPA estavel somente apos todos os gates e autorizacao explicita.
+- [ ] Tratar PyPI, Debian oficial, COPR/RPM, AUR e Snap como canais posteriores
+      independentes.
+
+**Limite atual**: conta Launchpad, envio da chave publica, criacao de PPA,
+assinatura e upload representam o operador perante um terceiro. A preparacao
+local nao autoriza nenhuma dessas operacoes externas e nunca deve acessar a
+chave privada ou sua senha.
+
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
 **Prioridade**: Alta
