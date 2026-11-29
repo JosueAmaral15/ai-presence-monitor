@@ -1,4 +1,4 @@
-ai-presence-monitor (0.15.2-2~ubuntu24.04.1) noble; urgency=medium
+ai-presence-monitor (0.15.2-2~noble1) noble; urgency=medium
 
   * Build the validated 0.15.2 source for Ubuntu 24.04 and Linux Mint 22.
 
