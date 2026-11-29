@@ -33,6 +33,25 @@ jobs:
       - name: Validate
         run: python scripts/quality_check.py
 
+  debian-source:
+    name: Debian source package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install Debian packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends debhelper lintian
+
+      - name: Build binary from Debian source metadata
+        run: dpkg-buildpackage -b -us -uc
+
+      - name: Inspect package
+        run: lintian --pedantic ../ai-presence-monitor_*_amd64.changes
+
   windows-experimental:
     name: Windows experimental / Python ${{ matrix.python-version }}
     if: github.event_name == 'workflow_dispatch'

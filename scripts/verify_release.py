@@ -50,6 +50,7 @@ STATIC_ASSETS = {
     "GETTING-STARTED.md",
     "PRIMEIROS-PASSOS.md",
     "DISTRIBUTION-CHANNELS.md",
+    "PPA-DISTRIBUTION.md",
     "start-tray.sh",
     "install-linux.sh",
     "upgrade-linux.sh",

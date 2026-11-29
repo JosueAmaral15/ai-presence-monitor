@@ -11,6 +11,11 @@ O pacote `.deb` nao cria configuracao no diretorio pessoal, nao inicializa banco
 nao instala hooks, nao ativa servicos, nao habilita automacao e nao inicia a
 bandeja. Essas operacoes permanecem explicitas por usuario.
 
+O repositorio tambem contem metadata para construir um pacote-fonte Debian e
+preparar um PPA. Isso nao significa que um PPA publico ja exista. Consulte
+`PPA-DISTRIBUTION.md` para o fluxo de staging, assinatura, E2E de upgrade e
+rollback.
+
 ## Verificacao
 
 Mantenha o `.deb`, seu sidecar `.sha256` e `verify_deb.py` no mesmo diretorio:

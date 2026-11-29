@@ -35,6 +35,7 @@ class ReleaseToolingTests(unittest.TestCase):
                 "GETTING-STARTED.md",
                 "PRIMEIROS-PASSOS.md",
                 "DISTRIBUTION-CHANNELS.md",
+                "PPA-DISTRIBUTION.md",
             }.issubset(STATIC_ASSETS)
         )
 

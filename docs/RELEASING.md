@@ -47,14 +47,37 @@ The matrix must pass installation, CLI, schema, doctor and removal on Debian
 12, Ubuntu 22.04 and Ubuntu 24.04. It is not evidence for tray, user systemd,
 Codex GUI, X11/Wayland or suspend/resume behavior.
 
+For a candidate that changes Debian source packaging, build and inspect the
+binary package independently from the standalone builder:
+
+```bash
+dpkg-buildpackage -b -us -uc
+lintian --pedantic ../ai-presence-monitor_*_amd64.changes
+```
+
+After committing the exact candidate, build the unsigned source upload set:
+
+```bash
+version="$(dpkg-parsechangelog -S Version)"
+python3 scripts/build_debian_source.py \
+  --output "$PWD/dist/source-$version"
+cd "dist/source-$version"
+sha256sum -c SHA256SUMS
+```
+
+Run `scripts/test-debian-source-containers.sh` from that clean commit. Signing,
+PPA creation and upload remain separate external actions governed by
+`PPA-DISTRIBUTION.md`; an unsigned local source package is not a publication.
+
 The output directory must not already exist. This prevents stale artifacts
 from being mixed into a release bundle.
 
 ## Hosted CI
 
-The `Quality` workflow defines Ubuntu jobs for Python 3.10, 3.11 and 3.12.
-Windows is manual, experimental and non-blocking. A zero-step failure caused by
-account billing is an external non-pass, not test evidence.
+The `Quality` workflow defines Ubuntu jobs for Python 3.10, 3.11 and 3.12 plus
+an independent Debian-source binary build and `lintian` job. Windows is manual,
+experimental and non-blocking. A zero-step failure caused by account billing is
+an external non-pass, not test evidence.
 
 A Linux prerelease may bypass that external gate only through a new,
 version-specific documented user decision after all local and real integration

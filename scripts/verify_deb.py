@@ -33,6 +33,7 @@ REQUIRED_PATHS = {
     "usr/share/doc/ai-presence-monitor/GETTING-STARTED.md",
     "usr/share/doc/ai-presence-monitor/PRIMEIROS-PASSOS.md",
     "usr/share/doc/ai-presence-monitor/DISTRIBUTION-CHANNELS.md",
+    "usr/share/doc/ai-presence-monitor/PPA-DISTRIBUTION.md",
     "usr/share/doc/ai-presence-monitor/build-info.json",
     "usr/share/doc/ai-presence-monitor/changelog.Debian.gz",
     "usr/share/doc/ai-presence-monitor/copyright",

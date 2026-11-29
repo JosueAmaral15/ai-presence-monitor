@@ -25,6 +25,7 @@ class DebianPackageTests(unittest.TestCase):
             "GETTING-STARTED.md",
             "PRIMEIROS-PASSOS.md",
             "DISTRIBUTION-CHANNELS.md",
+            "PPA-DISTRIBUTION.md",
         ):
             self.assertIn(
                 f"usr/share/doc/ai-presence-monitor/{name}",

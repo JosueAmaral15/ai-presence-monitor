@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|purge)
+        package_dir=/usr/lib/python3/dist-packages/ai_presence_monitor
+        if [ -d "$package_dir" ]; then
+            find "$package_dir" -type d -name __pycache__ -prune -exec rm -rf -- {} +
+            rmdir --ignore-fail-on-non-empty -- "$package_dir"
+        fi
+        ;;
+esac
+
+exit 0

@@ -43,6 +43,7 @@ RELEASE_ASSETS = (
     PROJECT_ROOT / "docs" / "GETTING-STARTED.md",
     PROJECT_ROOT / "docs" / "PRIMEIROS-PASSOS.md",
     PROJECT_ROOT / "docs" / "DISTRIBUTION-CHANNELS.md",
+    PROJECT_ROOT / "docs" / "PPA-DISTRIBUTION.md",
     PROJECT_ROOT / "start-tray.sh",
     PROJECT_ROOT / "scripts" / "install-linux.sh",
     PROJECT_ROOT / "scripts" / "upgrade-linux.sh",

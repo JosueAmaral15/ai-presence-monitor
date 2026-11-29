@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 073 - APT and PPA distribution
+
+- [x] Source artifacts are generated only from a clean tracked commit.
+- [x] Tracked `.env`, control state and runtime database names fail closed.
+- [x] Package builds require no package-index or runtime network access.
+- [x] Ordinary removal touches package bytecode only and preserves user state.
+- [x] Generated artifacts are unsigned until an operator reviews and signs them.
+- [x] Private keys and passphrases are excluded from scripts, configuration and
+      publication documentation.
+- [x] Staging and stable PPA uploads remain separate external authorizations.
+
+### Residual risk
+
+An OpenPGP signature proves control of the configured signing key, not package
+correctness. Launchpad account compromise, key compromise or a malicious source
+commit can still publish harmful packages. Stable publication therefore needs
+branch protection, exact-commit review, staging installation and upgrade E2E,
+and independent verification of the published package metadata.
+
 ## Task 072 - Inactivity Prompt Rule triggers
 
 - [x] Trigger names are allowlisted and unknown values fail closed.

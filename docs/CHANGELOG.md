@@ -2,6 +2,13 @@
 
 ## Unreleased - v0.15.2
 
+- Added policy-oriented Debian source metadata, deterministic unsigned source
+  artifacts and a clean source-built package path for Launchpad PPA staging.
+- Added an APT/PPA runbook covering Ubuntu and Linux Mint series, OpenPGP
+  boundaries, staging upgrades and immutable-version rollback.
+- Added hosted and disposable source-package build gates while retaining the
+  validated standalone `.deb` path.
+
 - Added Prompt Rule triggers for last activity and canonical yellow and orange
   inactivity while preserving arming and red-inactivity triggers.
 - Added zero-minute delay for event-based rules and deadline recalculation

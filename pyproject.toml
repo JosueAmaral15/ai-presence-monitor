@@ -21,7 +21,11 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/JosueAmaral15/ai-presence-monitor"
 Repository = "https://github.com/JosueAmaral15/ai-presence-monitor"
+Documentation = "https://github.com/JosueAmaral15/ai-presence-monitor/tree/main/docs"
+Issues = "https://github.com/JosueAmaral15/ai-presence-monitor/issues"
+Changelog = "https://github.com/JosueAmaral15/ai-presence-monitor/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

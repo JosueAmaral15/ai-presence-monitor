@@ -1,0 +1,23 @@
+Source: ai-presence-monitor
+Section: utils
+Priority: optional
+Maintainer: Josue Amaral <josueamaral15@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ python3,
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/JosueAmaral15/ai-presence-monitor
+Vcs-Browser: https://github.com/JosueAmaral15/ai-presence-monitor
+Vcs-Git: https://github.com/JosueAmaral15/ai-presence-monitor.git
+
+Package: ai-presence-monitor
+Architecture: all
+Depends:
+ ${misc:Depends},
+ python3 (>= 3.10),
+ python3 (<< 3.13),
+Description: local AI-worker presence and continuation monitor
+ AI Presence Monitor records scoped worker activity, evaluates bounded
+ inactivity protocols and integrates explicit Discord and Codex workflows.
+ Configuration, services, hooks and automation remain operator-managed.

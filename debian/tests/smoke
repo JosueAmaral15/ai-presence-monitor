@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+package_version="$(dpkg-query -W -f='${Version}' ai-presence-monitor)"
+upstream_version="${package_version%%-*}"
+test "$(ai-presence --version)" = "ai-presence $upstream_version"
+
+home="$(mktemp -d)"
+trap 'rm -rf -- "$home"' EXIT HUP INT TERM
+export HOME="$home"
+export XDG_CONFIG_HOME="$home/.config"
+export XDG_STATE_HOME="$home/.local/state"
+config="$XDG_CONFIG_HOME/ai-presence-monitor"
+mkdir -p "$config"
+cat >"$config/.env" <<EOF
+PRESENCE_DB_PATH=$XDG_STATE_HOME/ai-presence-monitor/presence.db
+PRESENCE_DEFAULT_PROTOCOL=protocol2
+PRESENCE_CODEX_WORKER_SCOPE=project
+RED_NOTIFICATION_MODE=none
+EOF
+chmod 600 "$config/.env"
+
+ai-presence init
+ai-presence schema-status --json >"$home/schema.json"
+python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data["healthy"] and data["migration_status"] == "current"' "$home/schema.json"
+status=0
+ai-presence doctor --json >"$home/doctor.json" || status=$?
+test "$status" -eq 0 -o "$status" -eq 2
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["version"] == sys.argv[2]' "$home/doctor.json" "$upstream_version"

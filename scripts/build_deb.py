@@ -107,6 +107,7 @@ def build_debian_package(
             "GETTING-STARTED.md",
             "PRIMEIROS-PASSOS.md",
             "DISTRIBUTION-CHANNELS.md",
+            "PPA-DISTRIBUTION.md",
         )
         for name in package_docs:
             source = PROJECT_ROOT / "docs" / name

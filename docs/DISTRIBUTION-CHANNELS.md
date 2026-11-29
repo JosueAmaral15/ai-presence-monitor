@@ -65,6 +65,9 @@ layout, build dependencies, reproducible build behavior and Launchpad policy.
 
 PPAs target Ubuntu releases. Linux Mint users can often consume the matching
 Ubuntu base repository, but that compatibility must be documented and tested.
+The source-package builder and staging workflow are documented in
+[PPA-DISTRIBUTION.md](PPA-DISTRIBUTION.md). No project PPA exists until the
+external upload and installed-package E2E have actually completed.
 
 ## Debian Official Archive
 
@@ -131,11 +134,11 @@ stable.
 ## Recommended Publication Order
 
 1. GitHub release with canonical archive and `.deb`.
-2. TestPyPI, then PyPI after isolated installation succeeds.
-3. Signed project APT repository or Launchpad PPA.
+2. Launchpad staging PPA, then stable PPA after an APT upgrade E2E.
+3. TestPyPI, then PyPI for the base CLI after isolated installation succeeds.
 4. Snap only after confinement review.
-5. Debian archive, Homebrew or a separate desktop companion as longer-term
-   channels.
+5. Debian archive, Fedora COPR/RPM, Arch AUR, Homebrew or a separate desktop
+   companion as longer-term channels.
 
 Each external upload requires a channel-specific approval. Building and
 verifying artifacts does not authorize account creation, name reservation,
