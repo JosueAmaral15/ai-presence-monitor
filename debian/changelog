@@ -1,6 +1,5 @@
-ai-presence-monitor (0.15.2-2) UNRELEASED; urgency=medium
+ai-presence-monitor (0.15.2-2~ubuntu24.04.1) noble; urgency=medium
 
-  * Add a policy-oriented Debian source package for staged PPA builds.
-  * Preserve user configuration, databases and services on package removal.
+  * Build the validated 0.15.2 source for Ubuntu 24.04 and Linux Mint 22.
 
- -- Josue Amaral <josueamaral15@gmail.com>  Sun, 29 Nov 2026 06:54:35 -0300
+ -- Josue Amaral <josueamaral15@gmail.com>  Sun, 29 Nov 2026 07:58:29 -0300
