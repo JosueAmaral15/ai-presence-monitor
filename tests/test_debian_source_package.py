@@ -68,6 +68,7 @@ class DebianSourcePackageTests(unittest.TestCase):
         )
 
         self.assertIn("/usr/lib/python3/dist-packages/ai_presence_monitor", postrm)
+        self.assertIn("#DEBHELPER#", postrm)
         self.assertNotIn("$HOME", postrm)
         self.assertNotIn(".config", postrm)
         self.assertNotIn("presence.db", postrm)
