@@ -65,12 +65,19 @@ chave publica e os PPAs de staging e estavel foram verificados. Os candidatos
 Jammy `0.15.2-2~jammy1` e Noble `0.15.2-2~noble1` passaram checksums,
 manifesto, `lintian` e verificacao GPG direta. O Jammy foi aceito e o build
 Launchpad [`34033724`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34033724)
-terminou com sucesso, mas segue `Pending` no publicador do repositorio. O Noble
-foi enviado em modo diff-only, porem ainda nao apareceu como source
-publication. Aguardar o Jammy ficar `Published`, verificar eventual email de
-rejeicao do Noble e somente entao realizar uma unica nova tentativa, se
-aplicavel. A instalacao/upgrade APT e a copia ao PPA estavel continuam
-pendentes.
+terminou com sucesso e esta `Published`. O primeiro envio Noble foi rejeitado
+porque o `.dsc` referenciava um `.orig.tar.gz` diferente daquele ja aceito para
+o mesmo upstream `0.15.2`; timestamps distintos tornaram os tarballs
+byte-a-byte diferentes, apesar das arvores de origem serem iguais. O Noble foi
+reconstruido em modo diff-only contra o tarball canonico do Jammy (SHA-256
+`1cc85a82689201d86e76febd85506fe8dd8b7fadc95823104be1de0a094d8446`),
+assinado, verificado e aceito como source publication
+[`18993003`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+sourcepub/18993003).
+O build Noble
+[`34034051`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034051)
+continuava `Currently building` ao fim da observacao limitada. Aguardar seu
+resultado antes do E2E de instalacao/upgrade APT; a copia ao PPA estavel
+continua pendente.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 

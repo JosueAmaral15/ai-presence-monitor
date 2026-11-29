@@ -130,6 +130,15 @@ instead of uploading duplicate `.orig.tar.gz` bytes. Do not submit a diff-only
 series until the first source is accepted and its upstream tarball is available
 to the archive.
 
+The later-series `.dsc` must reference the exact checksum of the upstream
+tarball already stored by Launchpad. Equivalent source trees are insufficient:
+archive timestamps or metadata can produce different tarball bytes. Reuse the
+canonical first-series `.orig.tar.gz` while rebuilding the later-series source,
+then compare its SHA-256 with the `.dsc` entry before signing and uploading. If
+Launchpad reports that the same-version `.orig.tar.gz` already exists with
+different contents, do not incrementally retry the rejected upload; rebuild the
+series delta against the canonical tarball.
+
 ## Staging E2E
 
 Use a disposable Ubuntu or Linux Mint VM. First record the system and current

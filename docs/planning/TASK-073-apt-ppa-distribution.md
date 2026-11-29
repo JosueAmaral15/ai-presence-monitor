@@ -172,16 +172,22 @@ signature verification. `dscverify` could not establish trust because the new
 project key is not in the Debian Developer keyrings; direct `gpg --verify`
 confirmed every signed `.dsc`, build-info and source changes file.
 
-Jammy was accepted by the staging PPA and Launchpad build
+Jammy was accepted and published by the staging PPA. Launchpad build
 [`34033724`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34033724)
 completed successfully. Launchpad generated repository signing fingerprint
-`0EEC46C548D80EB153AF0E3D172D6DB992908F30`, but the source remained in
-`Pending` publication state after the bounded observation period.
+`0EEC46C548D80EB153AF0E3D172D6DB992908F30`.
 
-Noble was regenerated as a standard diff-only (`-sd`) source upload so that it
-references Jammy's upstream tarball without uploading duplicate bytes. Its
-signed transport completed, but no Noble source publication appeared during
-the same observation period. Do not retry it repeatedly. Wait until Jammy is
-`Published`, inspect any Launchpad rejection email, then retry the same signed
-Noble upload once only if the rejection identifies temporary unavailability of
-the upstream tarball.
+The first Noble upload was rejected because its `.dsc` referenced a separately
+generated `.orig.tar.gz` whose timestamps produced different bytes from the
+same-version tarball already stored by Launchpad. A diff-only upload does not
+include that tarball, but its `.dsc` must still reference the archive's exact
+canonical checksum. The non-`debian/` source trees were verified as identical,
+then Noble was rebuilt against Jammy's canonical tarball (SHA-256
+`1cc85a82689201d86e76febd85506fe8dd8b7fadc95823104be1de0a094d8446`).
+Both signatures and the `.dsc` reference were verified before the one corrected
+upload. Launchpad accepted source publication
+[`18993003`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+sourcepub/18993003),
+and Noble build
+[`34034051`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034051)
+remained `Currently building` at the end of the bounded observation period.
+Do not upload another Noble source while this accepted build is active.
