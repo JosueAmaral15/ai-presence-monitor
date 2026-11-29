@@ -155,3 +155,33 @@ PPA records, prepare series-specific signed source changes with the local GPG
 agent, upload the explicitly authorized candidates, and monitor the staging
 build. The operator remains responsible for entering the key passphrase when
 the GPG agent requests it.
+
+## Staging Publication Record
+
+On 2026-11-29, Launchpad exposed the operator key fingerprint
+`320805642A5039977C203C7492CF09BB0146ECD8` and the public staging and stable
+PPAs. The isolated series branches produced these candidates:
+
+- Jammy `0.15.2-2~jammy1` from commit
+  `b899e96af0017bbf3379124ac0f4566c9a1ffd2d`;
+- Noble `0.15.2-2~noble1` from commit
+  `89c7f559c900eb8e3a577d51aee789e02b4e92a7`.
+
+Both source sets passed checksums, manifest checks, `lintian` and direct GPG
+signature verification. `dscverify` could not establish trust because the new
+project key is not in the Debian Developer keyrings; direct `gpg --verify`
+confirmed every signed `.dsc`, build-info and source changes file.
+
+Jammy was accepted by the staging PPA and Launchpad build
+[`34033724`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34033724)
+completed successfully. Launchpad generated repository signing fingerprint
+`0EEC46C548D80EB153AF0E3D172D6DB992908F30`, but the source remained in
+`Pending` publication state after the bounded observation period.
+
+Noble was regenerated as a standard diff-only (`-sd`) source upload so that it
+references Jammy's upstream tarball without uploading duplicate bytes. Its
+signed transport completed, but no Noble source publication appeared during
+the same observation period. Do not retry it repeatedly. Wait until Jammy is
+`Published`, inspect any Launchpad rejection email, then retry the same signed
+Noble upload once only if the rejection identifies temporary unavailability of
+the upstream tarball.

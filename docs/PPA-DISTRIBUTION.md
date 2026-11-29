@@ -122,6 +122,14 @@ Launchpad acceptance is not build success. Wait for the source to be accepted
 and every requested architecture-independent build to finish. Review the build
 log and published binaries before installation testing.
 
+For the first upload to a new PPA, also wait for Launchpad to generate the
+archive signing key and publish the first series. Build success can precede
+repository publication. Prepare later series with `dpkg-buildpackage -S -sd`
+so their source changes reference the already published upstream tarball
+instead of uploading duplicate `.orig.tar.gz` bytes. Do not submit a diff-only
+series until the first source is accepted and its upstream tarball is available
+to the archive.
+
 ## Staging E2E
 
 Use a disposable Ubuntu or Linux Mint VM. First record the system and current

@@ -60,6 +60,18 @@ protegida por senha, envie somente a chave publica ao Launchpad e crie os PPAs
 `ai-presence-monitor-staging` e `ai-presence-monitor`. A chave privada e a senha
 nunca devem ser compartilhadas com o agente.
 
+**Publicacao de staging (2026-11-29)**: o operador concluiu o onboarding; a
+chave publica e os PPAs de staging e estavel foram verificados. Os candidatos
+Jammy `0.15.2-2~jammy1` e Noble `0.15.2-2~noble1` passaram checksums,
+manifesto, `lintian` e verificacao GPG direta. O Jammy foi aceito e o build
+Launchpad [`34033724`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34033724)
+terminou com sucesso, mas segue `Pending` no publicador do repositorio. O Noble
+foi enviado em modo diff-only, porem ainda nao apareceu como source
+publication. Aguardar o Jammy ficar `Published`, verificar eventual email de
+rejeicao do Noble e somente entao realizar uma unica nova tentativa, se
+aplicavel. A instalacao/upgrade APT e a copia ao PPA estavel continuam
+pendentes.
+
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
 **Prioridade**: Alta
