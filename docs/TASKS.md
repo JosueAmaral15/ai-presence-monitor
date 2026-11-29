@@ -5,7 +5,8 @@
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta
-**Status**: implementacao local validada; PPA de staging e E2E externo pendentes
+**Status**: implementacao local validada; onboarding Launchpad do operador e
+E2E externo pendentes
 **Plano**: `docs/planning/TASK-073-apt-ppa-distribution.md`
 **Objetivo**: transformar o `.deb` standalone validado em pacote-fonte Debian
 reproduzivel e pronto para um PPA de staging, permitindo instalacao e upgrades
@@ -49,6 +50,15 @@ Launchpad; preparar revisoes especificas `jammy` e `noble`; assinar e enviar
 cada source changes; esperar builds publicados; provar instalacao e upgrade
 por APT em VMs Ubuntu/Linux Mint. Esses itens nao impedem integrar a preparacao
 local em `develop`, mas impedem declarar um PPA existente, estavel ou pronto.
+
+**Auditoria Launchpad (2026-11-29)**: a API publica confirmou a conta
+[`~josueamaral15`](https://launchpad.net/~josueamaral15), sem chaves OpenPGP e
+sem PPAs associados. A estacao local tambem nao possui chave publica ou privada
+e ainda nao tem `devscripts` nem `dput`. O proximo checkpoint exige que o
+operador instale essas ferramentas com `sudo` interativo, crie uma chave
+protegida por senha, envie somente a chave publica ao Launchpad e crie os PPAs
+`ai-presence-monitor-staging` e `ai-presence-monitor`. A chave privada e a senha
+nunca devem ser compartilhadas com o agente.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 

@@ -12,8 +12,8 @@ supported Ubuntu and Linux Mint systems. Preserve the existing standalone
 - Version `0.15.2` has a validated architecture-independent `.deb`.
 - Debian 12, Ubuntu 22.04 and Ubuntu 24.04 installation matrices pass for the
   standalone artifact.
-- The project does not yet contain a Debian source package, signed repository
-  metadata or a Launchpad PPA.
+- The project contains a validated unsigned Debian source package, but no
+  signed repository metadata or Launchpad PPA has been published.
 - External publication, account creation, key upload and namespace reservation
   remain operator actions and require separate explicit authorization.
 
@@ -130,3 +130,28 @@ This hosted result confirms that the committed Debian metadata builds in a
 clean GitHub runner. It does not replace the staging-PPA E2E because Launchpad
 signing, publication, APT installation and repository-driven upgrade use
 external infrastructure and credentials that were not exercised by this run.
+
+## Launchpad Onboarding Checkpoint
+
+On 2026-11-29, the public Launchpad API confirmed the account
+[`~josueamaral15`](https://launchpad.net/~josueamaral15). The account had no
+associated OpenPGP public keys and no PPAs. The local workstation also had no
+OpenPGP public or secret key and did not have `devscripts` or `dput` installed.
+Non-interactive `sudo` was unavailable, so these security-sensitive operator
+steps could not be completed unattended.
+
+The operator must complete the following checkpoint before an upload:
+
+1. install `devscripts` and `dput` through an interactive `sudo` prompt;
+2. create a passphrase-protected OpenPGP signing key locally;
+3. publish only its public key and associate its full fingerprint with the
+   Launchpad account;
+4. create `ai-presence-monitor-staging` and `ai-presence-monitor` under that
+   account;
+5. report completion without sharing the private key or passphrase.
+
+After the checkpoint, the AI-worker may independently verify the public key and
+PPA records, prepare series-specific signed source changes with the local GPG
+agent, upload the explicitly authorized candidates, and monitor the staging
+build. The operator remains responsible for entering the key passphrase when
+the GPG agent requests it.
