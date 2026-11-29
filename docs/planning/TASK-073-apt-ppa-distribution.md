@@ -95,3 +95,23 @@ The operator will eventually need to provide or confirm:
 
 The private signing key, passphrase, `.env` and service credentials must never
 be sent to an AI-worker, committed or written into build scripts.
+
+## Local Validation Record
+
+On 2026-11-29, the full quality gate passed 417 direct and coverage tests with
+87% total coverage, Ruff, mypy, shell syntax, Python package construction and
+diff checks. After adding the final safe-archive regression, Python 3.10, 3.11
+and 3.12 each passed 418 tests.
+
+The clean source builder produced an unsigned upstream tarball, Debian tarball,
+`.dsc`, source build-info and source changes set with valid checksums and the
+exact source commit in its manifest. Extraction followed by an independent
+`dpkg-buildpackage` rebuild passed. The source package was then built,
+installed through APT, initialized at schema 4 and removed in disposable
+Debian 12, Ubuntu 22.04 and Ubuntu 24.04 containers. `lintian` reported no
+findings against the supported policy baseline. The host installation was not
+modified.
+
+This evidence completes the local preparation phases. It does not prove a
+Launchpad build, PPA publication, Linux Mint installation or repository-driven
+upgrade. Those remain the explicit external staging E2E.

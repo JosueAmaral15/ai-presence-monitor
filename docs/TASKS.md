@@ -5,18 +5,18 @@
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta
-**Status**: em andamento; plano registrado e implementacao local iniciada
+**Status**: implementacao local validada; PPA de staging e E2E externo pendentes
 **Plano**: `docs/planning/TASK-073-apt-ppa-distribution.md`
 **Objetivo**: transformar o `.deb` standalone validado em pacote-fonte Debian
 reproduzivel e pronto para um PPA de staging, permitindo instalacao e upgrades
 normais pelo APT em Ubuntu e Linux Mint compativel.
 
 - [x] Registrar fases, gates, rollback e limite de publicacao externa.
-- [ ] Adicionar metadata Debian, wrappers, documentacao e autopkgtest.
-- [ ] Construir pacote-fonte deterministico a partir de commit limpo.
-- [ ] Validar build binario independente, lintian e testes estaticos.
-- [ ] Executar matriz de pacote-fonte em Debian 12 e Ubuntu 22.04/24.04.
-- [ ] Documentar assinatura, upload, instalacao, upgrade e rollback no PPA.
+- [x] Adicionar metadata Debian, wrappers, documentacao e autopkgtest.
+- [x] Construir pacote-fonte deterministico a partir de commit limpo.
+- [x] Validar build binario independente, lintian e testes estaticos.
+- [x] Executar matriz de pacote-fonte em Debian 12 e Ubuntu 22.04/24.04.
+- [x] Documentar assinatura, upload, instalacao, upgrade e rollback no PPA.
 - [ ] Executar E2E em PPA de staging somente apos configuracao e autorizacao.
 - [ ] Publicar PPA estavel somente apos todos os gates e autorizacao explicita.
 - [ ] Tratar PyPI, Debian oficial, COPR/RPM, AUR e Snap como canais posteriores
@@ -26,6 +26,23 @@ normais pelo APT em Ubuntu e Linux Mint compativel.
 assinatura e upload representam o operador perante um terceiro. A preparacao
 local nao autoriza nenhuma dessas operacoes externas e nunca deve acessar a
 chave privada ou sua senha.
+
+**Evidencia local (2026-11-29)**: o quality gate passou 417 testes diretos e
+com cobertura, 87% total, Ruff, mypy, sintaxe shell, sdist/wheel e diff. Depois
+do teste adicional do filtro seguro de tar, a matriz Python 3.10, 3.11 e 3.12
+passou 418 testes em cada versao. O builder limpo produziu `.orig.tar.gz`,
+`.debian.tar.xz`, `.dsc`, build-info e source changes unsigned ligados ao
+commit; checksums passaram. O pacote extraido reconstruiu pelo
+`dpkg-buildpackage` e `lintian` ficou sem achados com o baseline suportado.
+Containers Debian 12, Ubuntu 22.04 e Ubuntu 24.04 construiram da metadata
+Debian, instalaram via APT, inicializaram schema 4 e removeram o pacote sem
+residuos de programa. Nenhuma instalacao do host foi substituida.
+
+**Pendente externo**: criar ou confirmar conta, chave publica e PPAs no
+Launchpad; preparar revisoes especificas `jammy` e `noble`; assinar e enviar
+cada source changes; esperar builds publicados; provar instalacao e upgrade
+por APT em VMs Ubuntu/Linux Mint. Esses itens nao impedem integrar a preparacao
+local em `develop`, mas impedem declarar um PPA existente, estavel ou pronto.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
