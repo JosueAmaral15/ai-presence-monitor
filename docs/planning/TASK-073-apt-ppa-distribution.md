@@ -189,5 +189,27 @@ upload. Launchpad accepted source publication
 [`18993003`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+sourcepub/18993003),
 and Noble build
 [`34034051`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034051)
-remained `Currently building` at the end of the bounded observation period.
-Do not upload another Noble source while this accepted build is active.
+completed successfully and was published.
+
+Real staging-PPA installation, diagnostics and removal passed in disposable
+Ubuntu 22.04 and 24.04 containers. A fresh user retained an uninitialized
+schema and warnings for intentionally absent configuration, hooks, Codex CLI,
+services and tray; the package did not create those resources implicitly.
+
+Metadata-only upgrade candidates `0.15.2-3~jammy1` and
+`0.15.2-3~noble1` reused the canonical upstream tarball and passed Launchpad
+builds
+[`34034211`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034211)
+and
+[`34034212`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034212).
+APT exposed each `-3` candidate to a container held on `-2`; both real upgrades
+completed and preserved the recorded SHA-256 hashes of user configuration and
+database sentinels.
+
+Launchpad's **Copy existing binaries** operation accepted both tested revisions
+for the stable PPA as source publications
+[`18993234`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993234)
+and
+[`18993235`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993235).
+They remained `Pending` during the bounded observation period. Stable-PPA
+installation and `main` promotion remain blocked until publication completes.

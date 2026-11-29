@@ -75,9 +75,19 @@ assinado, verificado e aceito como source publication
 [`18993003`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+sourcepub/18993003).
 O build Noble
 [`34034051`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034051)
-continuava `Currently building` ao fim da observacao limitada. Aguardar seu
-resultado antes do E2E de instalacao/upgrade APT; a copia ao PPA estavel
-continua pendente.
+terminou com sucesso e foi publicado. Instalacao, diagnostico e remocao reais
+do PPA de staging passaram em containers Ubuntu 22.04 e 24.04 sem criar
+configuracao, banco ou hooks implicitamente. As revisoes de validacao
+`0.15.2-3~jammy1` e `0.15.2-3~noble1` foram construidas e publicadas pelos
+builds [`34034211`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034211)
+e [`34034212`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor-staging/+build/34034212).
+O upgrade APT real de `-2` para `-3` passou nas duas series e preservou os
+hashes dos arquivos de configuracao e banco do usuario. O Launchpad aceitou a
+copia dos binarios testados ao PPA estavel como source publications
+[`18993234`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993234)
+e [`18993235`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993235),
+ainda `Pending` durante a observacao. A instalacao pelo PPA estavel e a
+promocao para `main` dependem dessa publicacao externa.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
