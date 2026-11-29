@@ -164,7 +164,10 @@ def _extract_archive(archive: bytes, destination: Path, prefix: str) -> None:
                 or member.isfifo()
             ):
                 raise ReleaseError(f"Git archive contains an unsafe path: {member.name}.")
-        source.extractall(destination)
+        if hasattr(tarfile, "data_filter"):
+            source.extractall(destination, filter="data")
+        else:
+            source.extractall(destination)
 
 
 def _git_text(*arguments: str) -> str:
