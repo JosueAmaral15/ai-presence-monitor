@@ -1,3 +1,9 @@
+ai-presence-monitor (0.15.2-3~jammy1) jammy; urgency=medium
+
+  * Publish a metadata-only staging revision for APT upgrade validation.
+
+ -- Josue Amaral <josueamaral15@gmail.com>  Sun, 29 Nov 2026 19:22:28 -0300
+
 ai-presence-monitor (0.15.2-2~jammy1) jammy; urgency=medium
 
   * Build the validated 0.15.2 source for Ubuntu 22.04 and Linux Mint 21.
