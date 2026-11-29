@@ -5,7 +5,7 @@ Maintainer: Josue Amaral <josueamaral15@gmail.com>
 Build-Depends:
  debhelper-compat (= 13),
  python3,
-Standards-Version: 4.6.2
+Standards-Version: 4.6.0.1
 Rules-Requires-Root: no
 Homepage: https://github.com/JosueAmaral15/ai-presence-monitor
 Vcs-Browser: https://github.com/JosueAmaral15/ai-presence-monitor

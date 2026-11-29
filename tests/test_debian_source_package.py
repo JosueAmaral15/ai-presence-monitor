@@ -31,6 +31,7 @@ class DebianSourcePackageTests(unittest.TestCase):
         control = (PROJECT_ROOT / "debian" / "control").read_text(encoding="utf-8")
 
         self.assertIn("debhelper-compat (= 13)", control)
+        self.assertIn("Standards-Version: 4.6.0.1", control)
         self.assertIn("Rules-Requires-Root: no", control)
         self.assertIn("python3 (>= 3.10)", control)
         self.assertIn("python3 (<< 3.13)", control)
