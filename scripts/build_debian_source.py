@@ -149,13 +149,17 @@ def _git_archive(prefix: str, *, exclude_debian: bool = False) -> bytes:
 
 
 def _extract_archive(archive: bytes, destination: Path, prefix: str) -> None:
+    archive_root = prefix.rstrip("/")
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as source:
         for member in source.getmembers():
             path = PurePosixPath(member.name)
             if (
                 path.is_absolute()
                 or ".." in path.parts
-                or not member.name.startswith(prefix)
+                or (
+                    member.name != archive_root
+                    and not member.name.startswith(prefix)
+                )
                 or member.isdev()
                 or member.isfifo()
             ):

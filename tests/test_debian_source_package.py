@@ -87,6 +87,21 @@ class DebianSourcePackageTests(unittest.TestCase):
                     "ai-presence-monitor-1.0/",
                 )
 
+    def test_archive_extraction_accepts_exact_root_directory(self) -> None:
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode="w") as archive:
+            root = tarfile.TarInfo("ai-presence-monitor-1.0")
+            root.type = tarfile.DIRTYPE
+            archive.addfile(root)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            _extract_archive(
+                payload.getvalue(),
+                Path(temporary),
+                "ai-presence-monitor-1.0/",
+            )
+            self.assertTrue((Path(temporary) / "ai-presence-monitor-1.0").is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()
