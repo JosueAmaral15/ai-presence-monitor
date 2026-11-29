@@ -38,6 +38,12 @@ Containers Debian 12, Ubuntu 22.04 e Ubuntu 24.04 construiram da metadata
 Debian, instalaram via APT, inicializaram schema 4 e removeram o pacote sem
 residuos de programa. Nenhuma instalacao do host foi substituida.
 
+**Evidencia hospedada (2026-11-29)**: o GitHub Actions run
+[`46252138428`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/46252138428)
+passou no commit `28dd3ef574ab2671bc2585302f5c7dc62b208286`, incluindo Python
+3.10/3.11/3.12 e build e inspecao independentes do pacote Debian. O job Windows
+experimental permaneceu desabilitado conforme a politica Linux-only atual.
+
 **Pendente externo**: criar ou confirmar conta, chave publica e PPAs no
 Launchpad; preparar revisoes especificas `jammy` e `noble`; assinar e enviar
 cada source changes; esperar builds publicados; provar instalacao e upgrade

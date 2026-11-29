@@ -115,3 +115,18 @@ modified.
 This evidence completes the local preparation phases. It does not prove a
 Launchpad build, PPA publication, Linux Mint installation or repository-driven
 upgrade. Those remain the explicit external staging E2E.
+
+## Hosted Validation Record
+
+GitHub Actions run
+[`46252138428`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/46252138428)
+passed on 2026-11-29 for commit
+`28dd3ef574ab2671bc2585302f5c7dc62b208286`. The run covered Python 3.10,
+3.11 and 3.12 and independently built and inspected the Debian binary package
+from the source metadata. The experimental Windows job remained intentionally
+disabled by the current Linux-only product policy.
+
+This hosted result confirms that the committed Debian metadata builds in a
+clean GitHub runner. It does not replace the staging-PPA E2E because Launchpad
+signing, publication, APT installation and repository-driven upgrade use
+external infrastructure and credentials that were not exercised by this run.
