@@ -80,3 +80,14 @@ passed. The monitor, reply observer, Prompt Rule observer and tray remained
 active with zero restarts during the post-upgrade observation. The Prompt Rule
 observer had been failed before the transaction; it was started once under the
 new runtime and remained active.
+
+## Promotion Record
+
+On 2026-11-29, validated commit `bec5915` was fast-forwarded through `develop`
+and `main`. Hosted `main` CI passed on Python 3.10, 3.11 and 3.12, and tag
+`v0.15.2` was published at that commit. A clean extraction of the canonical
+Linux archive passed its outer sidecar, all inner checksums and the offline
+release verifier. Its SHA-256 is
+`dbb651fdd8dcb769bcda2d1445b75e3a28ad4c92dac7ce44831dbf9651dccf64`.
+Uploading those assets to a GitHub Release is a separate external publication
+operation and was not part of this task.
