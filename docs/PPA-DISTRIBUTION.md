@@ -59,7 +59,7 @@ worktree. Do not edit an already tagged release.
 For Ubuntu 22.04 and Linux Mint 21:
 
 ```bash
-dch --newversion '0.15.2-2~ubuntu22.04.1' \
+dch --newversion '0.15.2-2~jammy1' \
   --distribution jammy \
   'Build the validated 0.15.2 source for Ubuntu 22.04.'
 ```
@@ -67,7 +67,7 @@ dch --newversion '0.15.2-2~ubuntu22.04.1' \
 For Ubuntu 24.04 and Linux Mint 22:
 
 ```bash
-dch --newversion '0.15.2-2~ubuntu24.04.1' \
+dch --newversion '0.15.2-2~noble1' \
   --distribution noble \
   'Build the validated 0.15.2 source for Ubuntu 24.04.'
 ```
