@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-11-30 - Import encrypted records before relay acknowledgement
+
+**Decision**: inbound synchronization commits the encrypted inbox envelope
+before acknowledging the relay. A duplicate local import after an uncertain
+ack is durable evidence that the engine may retry acknowledgement without
+decrypting or importing the message again.
+
+**Reason**:
+
+- acknowledging first can permanently lose a message after a local crash;
+- retrying an uncertain upload or ack is unavoidable on real networks;
+- record and recipient idempotency already make at-least-once delivery safe;
+- transport completion must stay distinct from chat merge and AI processing.
+
+**Consequence**: the engine may return no newly imported record while still
+acknowledging one duplicate after recovery. A future service must persist its
+pagination progress conservatively and surface poison envelopes without
+automatically acknowledging them.
+
 ## 2026-11-30 - Keep relay policy independent from hosting provider
 
 **Decision**: the ciphertext relay is a policy service behind a repository

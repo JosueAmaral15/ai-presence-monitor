@@ -61,6 +61,14 @@ quota, retention and cursor pagination. The repository port requires quota
 check plus insertion to be atomic. Its in-memory implementation is a
 deterministic reference for tests and is not durable production storage.
 
+Session 06 connects the local journal and relay through ports with at-least-once
+delivery. Outbound retry is safe because relay upload and local outbox evidence
+are idempotent. Inbound ordering is strict: verify and durably store the
+encrypted inbox row, then acknowledge the relay. If acknowledgement is
+uncertain, the next pull observes a local duplicate and retries only the ack.
+The engine returns newly decrypted immutable records to a future read-model
+merger; it still does not modify operational chat tables.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

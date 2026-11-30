@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 074 - At-least-once synchronization engine, Phase 6
+
+- [x] Outbound dequeue rechecks the active recipient registry.
+- [x] Relay upload can be retried after uncertain local evidence.
+- [x] Inbound signature/trust validation precedes durable local import.
+- [x] Durable local import precedes relay acknowledgement.
+- [x] Duplicate import after uncertain ack retries only acknowledgement.
+- [x] Revoked senders remain unacknowledged for operator review or expiry.
+- [ ] Poison-envelope quarantine and bounded retry telemetry remain pending.
+- [ ] A durable HTTP relay adapter and real two-computer E2E remain gates.
+
+### Residual risk
+
+This engine has no distributed transaction with the relay; it relies on
+idempotency and retry. A process crash can leave an uploaded envelope marked
+pending or an imported envelope unacknowledged, both of which recover safely
+on retry. Repeated malformed or revoked envelopes can block a page until a
+future quarantine policy handles them without hiding the incident.
+
 ## Task 074 - Ciphertext relay contract, Phase 5
 
 - [x] Upload sender must equal the authenticated device identity.

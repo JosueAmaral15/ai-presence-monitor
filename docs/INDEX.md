@@ -43,6 +43,7 @@
 - [Sessao 03: pareamento mutuo de uso unico](planning/TASK-074-session-03-one-time-pairing.md)
 - [Sessao 04: journal local de sincronizacao](planning/TASK-074-session-04-local-sync-journal.md)
 - [Sessao 05: contrato do relay de ciphertext](planning/TASK-074-session-05-relay-contract.md)
+- [Sessao 06: engine de sincronizacao at-least-once](planning/TASK-074-session-06-sync-engine.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)

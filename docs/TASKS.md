@@ -148,6 +148,17 @@ Ruff, mypy em 61 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
 relay de referencia nao recebeu o texto sentinela; nenhum servidor, credencial
 ou recurso hospedado foi criado.
 
+**Sessao 6 em andamento**:
+`docs/planning/TASK-074-session-06-sync-engine.md` coordena journal e relay com
+importacao duravel antes do ack e retry idempotente. O E2E desta sessao e local
+e em memoria, nao hospedado nem entre computadores reais.
+
+**Evidencia da sessao 6 (2026-11-30)**: quatro testes do engine e 54 testes
+combinados passaram. O gate completo passou 453 testes com 87% de cobertura,
+Ruff, mypy em 62 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
+E2E usou dois journals temporarios e relay em memoria, nao rede ou maquinas
+fisicas distintas.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta
