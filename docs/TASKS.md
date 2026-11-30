@@ -137,6 +137,17 @@ cobertura, Ruff, mypy em 60 arquivos-fonte, sintaxe shell, build de sdist/wheel
 e diff. Dois journals locais isolados preservaram fila, importacao e
 idempotencia apos reinicio; nenhuma rede ou base operacional foi alterada.
 
+**Sessao 5 em andamento**:
+`docs/planning/TASK-074-session-05-relay-contract.md` define o port do relay e
+o nucleo de politicas para ciphertext autenticado, com quotas, retencao e
+paginacao. Nenhum servidor ou recurso externo sera iniciado nesta sessao.
+
+**Evidencia da sessao 5 (2026-11-30)**: seis testes do relay e 50 testes
+combinados passaram. O gate completo passou 449 testes com 87% de cobertura,
+Ruff, mypy em 61 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
+relay de referencia nao recebeu o texto sentinela; nenhum servidor, credencial
+ou recurso hospedado foi criado.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

@@ -53,6 +53,14 @@ sender and the recipient key are available. The operational `presence.db` is
 neither migrated nor copied. Discord external IDs require a separate immutable
 provenance-event type because adding them later must not alter a base record.
 
+Session 05 adds a relay service port, not a network server. An outer adapter
+must authenticate a device before calling the service. The service binds
+uploads to that sender, scopes pulls and acknowledgements to the recipient,
+and enforces bounded envelope size, future-clock tolerance, atomic per-recipient
+quota, retention and cursor pagination. The repository port requires quota
+check plus insertion to be atomic. Its in-memory implementation is a
+deterministic reference for tests and is not durable production storage.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

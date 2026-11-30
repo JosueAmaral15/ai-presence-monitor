@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-11-30 - Keep relay policy independent from hosting provider
+
+**Decision**: the ciphertext relay is a policy service behind a repository
+protocol. HTTP/TLS authentication supplies a verified device ID; durable
+storage atomically enforces recipient quota and insertion. The core exposes
+upload, recipient-scoped pull, acknowledgement and retention purge only.
+
+**Reason**:
+
+- Vercel, another serverless platform or a conventional service may require
+  different durable databases;
+- authorization and quota rules must remain identical across adapters;
+- an untrusted relay does not need decryption keys or chat schema knowledge;
+- atomic capacity enforcement prevents concurrent uploads from bypassing
+  recipient quota.
+
+**Consequence**: the in-memory repository is test-only. Production still
+requires a TLS HTTP adapter, high-entropy credential issuance, a transactional
+managed repository, abuse controls, observability without payload logging and
+deployment validation. Relay acknowledgement remains transport evidence only.
+
 ## 2026-11-30 - Keep synchronization state in a ciphertext journal
 
 **Decision**: synchronization uses a dedicated private SQLite journal rather

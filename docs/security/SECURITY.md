@@ -1,5 +1,26 @@
 # Security Checklist
 
+## Task 074 - Ciphertext relay contract, Phase 5
+
+- [x] Upload sender must equal the authenticated device identity.
+- [x] Pull and acknowledgement are scoped to the authenticated recipient.
+- [x] Duplicate ciphertext is idempotent and conflicting ciphertext fails.
+- [x] Size, future-clock, page, retention and recipient-quota bounds exist.
+- [x] Quota check and insertion are one atomic repository operation.
+- [x] Expired records are purged before normal service operations.
+- [x] Service-core fixtures prove the relay repository receives no chat text.
+- [ ] A production adapter must provide TLS and high-entropy device credentials.
+- [ ] Durable storage, rate limits, audit redaction and hosted E2E remain gates.
+
+### Residual risk
+
+The service trusts the outer adapter's authenticated device ID. Until that
+adapter and credential lifecycle exist, the contract is not remotely usable.
+The relay necessarily sees sender/recipient IDs, record IDs, envelope size and
+timing. An authenticated malicious sender can still send invalid ciphertext or
+consume a recipient's quota; rate limits, sender blocking and recipient-side
+cryptographic rejection remain required defense layers.
+
 ## Task 074 - Local encrypted sync journal, Phase 4
 
 - [x] Base records are canonical, versioned and bound to deterministic IDs.
