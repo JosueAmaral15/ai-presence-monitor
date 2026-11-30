@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 3 - pareamento mutuo de uso unico
+**Status**: em andamento; sessao 8 - coordenacao recuperavel apos reinicio
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -83,9 +83,12 @@ credenciais ou conversas alheias.
       de replay conhecido; persistencia do replay pertence a fase de inbox.
 - [x] Implementar keystore local criptografado e registro revogavel de chaves
       publicas, ainda sem habilitar servico ou rede.
-- [ ] Implementar pareamento de uso unico, aprovacao mutua e revogacao.
-- [ ] Criar relay que armazena somente ciphertext e metadados minimos de rota.
-- [ ] Sincronizar mensagens append-only com fila offline e idempotencia.
+- [x] Implementar primitivas de pareamento de uso unico, aprovacao mutua e
+      revogacao; coordenador operacional e UI continuam pendentes.
+- [x] Definir o nucleo do relay que armazena somente ciphertext e metadados
+      minimos; adaptador HTTP duravel continua pendente.
+- [x] Implementar journal, engine e merge append-only com fila offline,
+      idempotencia e recuperacao local apos reinicio.
 - [ ] Importar do Discord somente marcadores do monitor e respostas autorizadas.
 - [ ] Validar dois computadores reais, interrupcao, duplicata e dispositivo
       revogado.
@@ -169,6 +172,19 @@ migracao/chat/sincronizacao passaram. O gate completo passou 457 testes com 87%
 de cobertura, Ruff, mypy em 63 arquivos-fonte, sintaxe shell, build de
 sdist/wheel e diff. Apenas bancos temporarios foram migrados; o runtime
 instalado e o banco operacional permaneceram intactos.
+
+**Sessao 8 concluida**:
+`docs/planning/TASK-074-session-08-restart-safe-sync-service.md` registra backlog
+de inbox ainda nao projetado e coordena push/pull/merge com recuperacao apos
+reinicio. Nenhum timer ou servico sera habilitado nesta sessao.
+
+**Evidencia da sessao 8 (2026-11-30)**: oito testes focados de journal/servico
+e 53 testes combinados de sincronizacao/chat passaram. O gate completo passou
+462 testes com 87% de cobertura, Ruff, mypy em 64 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. A migracao do journal 1 para 2 preserva o
+backlog; relay indisponivel e escrita incerta do marcador nao duplicam nem
+perdem a projecao. Nenhum runtime, timer, endpoint ou banco operacional foi
+alterado.
 
 ### Task 073 - Distribuicao APT e PPA
 

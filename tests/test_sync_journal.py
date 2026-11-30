@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import stat
 import tempfile
 import unittest
@@ -140,6 +141,74 @@ class SyncJournalTests(unittest.TestCase):
                 recipient=self.recipient,
                 peers=self.recipient_peers,
             )
+
+    def test_schema_one_migrates_without_losing_unmerged_inbox(self) -> None:
+        envelope = SyncJournal(self.root / "sender.db").enqueue(
+            self.record,
+            sender=self.sender,
+            recipient_device_ids=[self.recipient.device_id],
+            peers=self.sender_peers,
+            now_ms=3_000,
+        )[0].envelope
+        path = self.root / "schema-one.db"
+        with sqlite3.connect(path) as conn:
+            conn.executescript(
+                """
+                CREATE TABLE sync_outbox (
+                    record_id TEXT NOT NULL,
+                    recipient_device_id TEXT NOT NULL,
+                    envelope_json TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK (state IN ('pending', 'uploaded')),
+                    receipt_id TEXT,
+                    created_at_ms INTEGER NOT NULL,
+                    updated_at_ms INTEGER NOT NULL,
+                    PRIMARY KEY (record_id, recipient_device_id)
+                );
+                CREATE TABLE sync_inbox (
+                    record_id TEXT PRIMARY KEY,
+                    sender_device_id TEXT NOT NULL,
+                    envelope_json TEXT NOT NULL,
+                    imported_at_ms INTEGER NOT NULL
+                );
+                PRAGMA user_version = 1;
+                """
+            )
+            conn.execute(
+                "INSERT INTO sync_inbox VALUES (?, ?, ?, ?)",
+                (
+                    self.record.record_id,
+                    self.sender.device_id,
+                    envelope.to_json(),
+                    4_000,
+                ),
+            )
+        path.chmod(0o600)
+
+        migrated = SyncJournal(path)
+
+        with sqlite3.connect(path) as conn:
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            columns = {
+                row[1] for row in conn.execute("PRAGMA table_info(sync_inbox)")
+            }
+        self.assertEqual(version, 2)
+        self.assertIn("merged_at_ms", columns)
+        self.assertEqual(
+            migrated.list_unmerged(
+                recipient=self.recipient,
+                peers=self.recipient_peers,
+            ),
+            (self.record,),
+        )
+        self.assertEqual(migrated.mark_merged(self.record.record_id, now_ms=5_000), 5_000)
+        self.assertEqual(migrated.mark_merged(self.record.record_id, now_ms=6_000), 5_000)
+        self.assertEqual(
+            migrated.list_unmerged(
+                recipient=self.recipient,
+                peers=self.recipient_peers,
+            ),
+            (),
+        )
 
     def test_untrusted_revoked_and_malformed_sender_input_fail_closed(self) -> None:
         envelope = SyncJournal(self.root / "sender.db").enqueue(

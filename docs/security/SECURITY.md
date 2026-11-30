@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Restart-safe sync application service, Phase 8
+
+- [x] Sync-journal schema 1 migrates additively to schema 2.
+- [x] Imported ciphertext remains durable until local projection is evidenced.
+- [x] Existing local backlog is merged before relay work can fail.
+- [x] Newly pulled records are merged after durable import and relay ack.
+- [x] Projection evidence is written only after the chat transaction succeeds.
+- [x] Retry repairs uncertain evidence without duplicating a chat message.
+- [x] Coordinator calls are bounded and remain disabled operationally.
+- [ ] Poison-envelope quarantine and production scheduling remain pending.
+
+### Residual risk
+
+The coordinator has no distributed transaction across relay, sync journal and
+chat database. It relies on immutable identifiers and idempotent retry. A
+process crash after chat merge but before `merged_at_ms` writes causes one safe
+repeat. Corruption or deletion of either local database remains outside this
+transaction boundary. No production relay, automatic scheduler or physical
+two-device E2E is enabled by this phase.
+
 ## Task 074 - Local chat read-model merge, Phase 7
 
 - [x] Schema 5 is additive and preserves schema-4 chat rows.
@@ -9,7 +29,8 @@
 - [x] Source device, IDs, transport and correlation remain auditable.
 - [x] Imported messages use `sync`/`received`, not native delivery evidence.
 - [x] Remote correlation does not grant dispatch or continuation permission.
-- [ ] Automatic engine-to-merger service orchestration remains disabled.
+- [x] A restart-safe engine-to-merger application coordinator exists.
+- [x] Automatic/background execution remains disabled.
 
 ### Residual risk
 
@@ -69,7 +90,7 @@ cryptographic rejection remain required defense layers.
 - [x] The dedicated journal is mode `0600` and stores ciphertext, not chat text.
 - [x] Revocation blocks new traffic without making imported history unreadable.
 - [ ] Relay authentication, retention and quota controls remain a later phase.
-- [ ] Import into a cross-device chat read model requires a merge coordinator.
+- [x] Import into the cross-device chat read model has a merge coordinator.
 
 ### Residual risk
 

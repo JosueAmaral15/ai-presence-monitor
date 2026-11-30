@@ -77,6 +77,16 @@ conversation, inserts remote content with transport `sync` and state
 the provenance row; the local correlation is `sync_record:<record_id>` for
 idempotency. A conflicting payload for the same record ID fails closed.
 
+Session 08 closes the restart gap between relay acknowledgement and local chat
+projection. Sync-journal schema 2 adds nullable `merged_at_ms` evidence. The
+application service first drains already-durable unmerged records, then runs
+bounded push and pull, and finally drains newly imported records. It marks a
+record merged only after the idempotent chat transaction succeeds. A crash or
+uncertain marker write can therefore repeat the merge without duplicating a
+message, while a relay failure cannot block recovery of an older local
+backlog. This coordinator remains an explicitly invoked application service;
+no timer, network server or background synchronization is enabled yet.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

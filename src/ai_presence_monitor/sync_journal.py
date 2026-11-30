@@ -21,7 +21,7 @@ from .sync_crypto import (
 from .sync_identity import TrustedPeerStore
 from .sync_records import SyncChatRecord
 
-SYNC_JOURNAL_SCHEMA_VERSION = 1
+SYNC_JOURNAL_SCHEMA_VERSION = 2
 DEVICE_ID = re.compile(r"^[0-9a-f]{32}$")
 RECORD_ID = re.compile(r"^[0-9a-f]{64}$")
 
@@ -256,6 +256,62 @@ class SyncJournal:
             records.append(SyncChatRecord.from_bytes(plaintext))
         return tuple(records)
 
+    def list_unmerged(
+        self,
+        *,
+        recipient: DevicePrivateIdentity,
+        peers: TrustedPeerStore,
+        limit: int = 100,
+    ) -> tuple[SyncChatRecord, ...]:
+        if isinstance(limit, bool) or not 1 <= limit <= 1_000:
+            raise SyncJournalError("Unmerged inbox limit must be between 1 and 1000.")
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT envelope_json FROM sync_inbox
+                WHERE merged_at_ms IS NULL
+                ORDER BY imported_at_ms, record_id LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        records = []
+        for row in rows:
+            envelope = EncryptedSyncEnvelope.from_json(row["envelope_json"])
+            peer = peers.get(envelope.sender_device_id)
+            if peer is None:
+                raise UntrustedSyncSenderError("Imported sender is no longer registered.")
+            plaintext = open_sync_record(
+                envelope,
+                recipient=recipient,
+                trusted_sender=peer.identity,
+            )
+            records.append(SyncChatRecord.from_bytes(plaintext))
+        return tuple(records)
+
+    def mark_merged(
+        self,
+        record_id: str,
+        *,
+        now_ms: int | None = None,
+    ) -> int:
+        clean_record = _identifier(record_id, "record", RECORD_ID)
+        timestamp = _timestamp(now_ms)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE sync_inbox SET merged_at_ms = ?
+                WHERE record_id = ? AND merged_at_ms IS NULL
+                """,
+                (timestamp, clean_record),
+            )
+            row = conn.execute(
+                "SELECT merged_at_ms FROM sync_inbox WHERE record_id = ?",
+                (clean_record,),
+            ).fetchone()
+        if row is None:
+            raise SyncJournalError("Imported synchronization record was not found.")
+        return int(row["merged_at_ms"])
+
     def _prepare_path(self) -> None:
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.path.parent.is_symlink() or self.path.is_symlink():
@@ -278,7 +334,7 @@ class SyncJournal:
     def _initialize(self) -> None:
         with self._connect() as conn:
             version = int(conn.execute("PRAGMA user_version").fetchone()[0])
-            if version not in {0, SYNC_JOURNAL_SCHEMA_VERSION}:
+            if version not in {0, 1, SYNC_JOURNAL_SCHEMA_VERSION}:
                 raise SyncJournalError("Unsupported synchronization journal schema.")
             conn.execute(
                 """
@@ -300,10 +356,17 @@ class SyncJournal:
                     record_id TEXT PRIMARY KEY,
                     sender_device_id TEXT NOT NULL,
                     envelope_json TEXT NOT NULL,
-                    imported_at_ms INTEGER NOT NULL
+                    imported_at_ms INTEGER NOT NULL,
+                    merged_at_ms INTEGER
                 )
                 """
             )
+            inbox_columns = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(sync_inbox)").fetchall()
+            }
+            if "merged_at_ms" not in inbox_columns:
+                conn.execute("ALTER TABLE sync_inbox ADD COLUMN merged_at_ms INTEGER")
             conn.execute(f"PRAGMA user_version = {SYNC_JOURNAL_SCHEMA_VERSION}")
         self.path.chmod(0o600)
 
