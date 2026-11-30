@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Bounded HTTPS relay client, Phase 13
+
+- [x] Base configuration accepts HTTPS origins only and rejects user info.
+- [x] The configured local device ID must match every transport invocation.
+- [x] Standard CA verification remains enabled and redirects are rejected.
+- [x] Timeouts, response bytes, page items and response schemas are bounded.
+- [x] Remote errors expose only a bounded code, status and retryability flag.
+- [x] Credentials do not appear in raised errors or response parsing.
+- [x] Requests are attempted once; uncertain upload retries remain outbox-owned.
+- [ ] Secure credential provisioning and hosted certificate policy remain pending.
+
+### Residual risk
+
+The bearer credential remains available to the running client process and its
+memory. Host compromise can therefore impersonate that device until revocation.
+System CA verification protects the configured HTTPS origin, but certificate
+pinning and proxy policy are not implemented. The adapter deliberately avoids
+automatic retries; operators and future schedulers must preserve that boundary
+so an uncertain network result does not become unbounded duplicate traffic.
+
 ## Task 074 - Authenticated HTTP relay boundary, Phase 12
 
 - [x] Non-HTTPS WSGI requests fail before authentication and body parsing.

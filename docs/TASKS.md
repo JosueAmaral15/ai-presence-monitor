@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 12 - fronteira HTTP autenticada concluida
+**Status**: em andamento; sessao 13 - cliente HTTPS limitado concluido
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -237,6 +237,17 @@ com 87% de cobertura, Ruff, mypy em 69 arquivos-fonte, sintaxe shell, build de
 sdist/wheel e diff. O E2E WSGI em processo usou apenas bancos e identidades
 temporarios; nenhum socket, endpoint, credencial real ou requisicao externa foi
 criado.
+
+**Sessao 13 concluida**:
+`docs/planning/TASK-074-session-13-https-relay-client.md` implementa o transport
+HTTPS local com CA do sistema, redirects proibidos, respostas limitadas e
+schemas estritos. O E2E sera em processo e nao acessara rede externa.
+
+**Evidencia da sessao 13 (2026-11-30)**: seis testes focados do cliente e 20
+testes combinados de HTTP/engine/servico passaram. O gate completo passou 494
+testes com 87% de cobertura, Ruff, mypy em 70 arquivos-fonte, sintaxe shell,
+build de sdist/wheel e diff. O E2E cliente-WSGI usou bridge em processo e bancos
+temporarios privados; nenhuma consulta DNS ou requisicao de rede foi realizada.
 
 ### Task 073 - Distribuicao APT e PPA
 

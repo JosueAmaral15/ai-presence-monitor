@@ -32,6 +32,7 @@ from .sync_relay_sqlite import RelayStorageError
 StartResponse = Callable[[str, list[tuple[str, str]]], object]
 NowProvider = Callable[[], int]
 ACK_PATH = re.compile(r"^/v1/envelopes/([0-9a-f]{64})/ack$")
+MAX_HTTP_PAGE_ITEMS = 10
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class RelayHttpPolicy:
     max_request_bytes: int = 400 * 1024
     max_query_bytes: int = 256
     max_authorization_bytes: int = 128
+    max_page_items: int = MAX_HTTP_PAGE_ITEMS
     requests_per_window: int = 120
     rate_window_seconds: int = 60
 
@@ -47,11 +49,14 @@ class RelayHttpPolicy:
             (self.max_request_bytes, "request size"),
             (self.max_query_bytes, "query size"),
             (self.max_authorization_bytes, "authorization size"),
+            (self.max_page_items, "page size"),
             (self.requests_per_window, "request limit"),
             (self.rate_window_seconds, "rate window"),
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
                 raise ValueError(f"Relay HTTP {label} must be positive.")
+        if self.max_page_items > MAX_HTTP_PAGE_ITEMS:
+            raise ValueError("Relay HTTP page size exceeds the supported maximum.")
 
 
 class RelayHttpApplication:
@@ -265,11 +270,14 @@ class RelayHttpApplication:
             raise _HttpProblem("400 Bad Request", "invalid_query")
         limit_values = parsed.get("limit")
         if not limit_values:
-            return cursor, 100
+            return cursor, self.policy.max_page_items
         raw_limit = limit_values[0]
         if not raw_limit.isascii() or not raw_limit.isdecimal():
             raise _HttpProblem("400 Bad Request", "invalid_query")
-        return cursor, int(raw_limit)
+        limit = int(raw_limit)
+        if limit <= 0 or limit > self.policy.max_page_items:
+            raise _HttpProblem("400 Bad Request", "invalid_query")
+        return cursor, limit
 
 
 @dataclass(frozen=True)

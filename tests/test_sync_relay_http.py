@@ -265,7 +265,7 @@ class RelayHttpApplicationTests(unittest.TestCase):
             method="GET",
             path="/v1/envelopes",
             token=self.recipient_token,
-            query="limit=999999",
+            query="limit=11",
         )
         pull_body = self.invoke(
             self.app,

@@ -125,6 +125,17 @@ state remain in three separate private SQLite stores. This is an application
 boundary only: no listener, TLS certificate, HTTP client or process-manager
 configuration is enabled by the module.
 
+Session 13 implements the matching local HTTPS transport. It accepts one
+validated HTTPS origin, device ID and bearer token, uses the platform CA trust
+store, rejects redirects and sets explicit timeout/response bounds. Responses
+are converted back into the relay domain types only after exact schema checks.
+The transport does not retry: an interrupted upload is uncertain and remains
+in the existing encrypted outbox for a later idempotent sync cycle. Both HTTP
+ends enforce a ten-envelope page ceiling, keeping one response below the
+client's default five-megabyte bound under the default relay envelope policy.
+The client credential is held in process memory only; secure provisioning and
+runtime configuration remain a later phase.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.
