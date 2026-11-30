@@ -62,6 +62,18 @@ supported Ubuntu and Linux Mint systems. Preserve the existing standalone
 3. Treat Debian archive sponsorship, Fedora COPR/RPM, Arch AUR and Snap classic
    review as independent later tasks with their own platform matrices.
 
+## Phase 5 - Remote Stable-PPA Verification
+
+1. Add a manually dispatched GitHub Actions workflow with explicit PPA channel
+   and expected-version inputs. Keep it read-only and reject unknown channels.
+2. Test Ubuntu 22.04 and Ubuntu 24.04 independently, install through APT and
+   require the exact expected Debian revision for each series.
+3. Verify the CLI version, fresh-user fail-closed diagnostics, absence of
+   implicit private state and clean package removal.
+4. Use the hosted result to distinguish a workstation routing failure from an
+   unpublished or invalid stable archive. Do not convert a failed publication
+   check into a release success.
+
 ## Gates
 
 - repository and generated source trees contain no `.env`, token, webhook,
@@ -74,6 +86,9 @@ supported Ubuntu and Linux Mint systems. Preserve the existing standalone
 - package version, source commit, tag and publication artifacts are traceable;
 - stable PPA publication receives explicit authorization at the external
   boundary.
+- the stable PPA exposes the exact tested revisions to clean Jammy and Noble
+  runners before its public install commands replace the standalone `.deb`
+  guidance.
 
 ## Rollback
 
@@ -213,3 +228,19 @@ and
 [`18993235`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993235).
 They remained `Pending` during the bounded observation period. Stable-PPA
 installation and `main` promotion remain blocked until publication completes.
+
+On 2026-11-30, the stable package list still reported both copies as
+`Pending`, although their copied binaries were built successfully. This is
+well beyond Launchpad's documented usual copy-publication interval. During the
+same check, this workstation timed out reaching `launchpad.net`,
+`api.launchpad.net` and `ppa.launchpadcontent.net`; Canonical's public status
+page did not report a current PPA outage. A manual hosted smoke workflow will
+therefore query and install from the selected PPA on clean Jammy and Noble
+runners. A green hosted smoke is required before stable commands are presented
+as verified; a timeout or missing exact revision remains a blocked external
+gate.
+
+Rollback for this verification phase is removal of the workflow and its
+documentation commit. It does not delete, recopy or mutate any Launchpad
+publication. Published package versions remain immutable and recovery still
+requires a higher Debian revision if the archive content is defective.

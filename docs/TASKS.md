@@ -5,8 +5,8 @@
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta
-**Status**: implementacao local validada; onboarding Launchpad do operador e
-E2E externo pendentes
+**Status**: staging e upgrade APT validados; publicacao estavel aceita pelo
+Launchpad, mas ainda pendente no publisher externo
 **Plano**: `docs/planning/TASK-073-apt-ppa-distribution.md`
 **Objetivo**: transformar o `.deb` standalone validado em pacote-fonte Debian
 reproduzivel e pronto para um PPA de staging, permitindo instalacao e upgrades
@@ -18,8 +18,9 @@ normais pelo APT em Ubuntu e Linux Mint compativel.
 - [x] Validar build binario independente, lintian e testes estaticos.
 - [x] Executar matriz de pacote-fonte em Debian 12 e Ubuntu 22.04/24.04.
 - [x] Documentar assinatura, upload, instalacao, upgrade e rollback no PPA.
-- [ ] Executar E2E em PPA de staging somente apos configuracao e autorizacao.
-- [ ] Publicar PPA estavel somente apos todos os gates e autorizacao explicita.
+- [x] Executar E2E em PPA de staging somente apos configuracao e autorizacao.
+- [ ] Confirmar publicacao e instalacao do PPA estavel apos a copia autorizada.
+- [ ] Automatizar smoke E2E manual do PPA em runners Ubuntu 22.04/24.04.
 - [ ] Tratar PyPI, Debian oficial, COPR/RPM, AUR e Snap como canais posteriores
       independentes.
 
@@ -86,8 +87,14 @@ hashes dos arquivos de configuracao e banco do usuario. O Launchpad aceitou a
 copia dos binarios testados ao PPA estavel como source publications
 [`18993234`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993234)
 e [`18993235`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993235),
-ainda `Pending` durante a observacao. A instalacao pelo PPA estavel e a
-promocao para `main` dependem dessa publicacao externa.
+ainda `Pending` durante a observacao. Em 2026-11-30, ambas continuavam
+`Pending`, apesar de os binarios copiados estarem construidos com sucesso; o
+tempo excedeu a janela usual documentada pelo Launchpad. A rota desta estacao
+para `launchpad.net`, `api.launchpad.net` e `ppa.launchpadcontent.net` tambem
+passou a expirar, enquanto o status geral da Canonical permanecia operacional.
+A instalacao pelo PPA estavel e a promocao desta evidencia para `main`
+dependem da publicacao externa. Um smoke E2E manual no GitHub Actions sera
+adicionado para distinguir indisponibilidade da rota local de publicacao real.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 
