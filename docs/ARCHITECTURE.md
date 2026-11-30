@@ -43,6 +43,16 @@ replay ledger can consume pairing identifiers, but the future setup
 coordinator must serialize peer approval and replay consumption. No pairing
 artifact grants synchronization or AI-input permission by itself.
 
+Session 04 projects each explicit chat message into one canonical immutable
+record. Its deterministic ID binds the origin device and local message ID;
+mutable delivery state is deliberately excluded. A dedicated mode-`0600`
+SQLite journal stores only recipient-specific encrypted envelopes and bounded
+transport metadata. Outbox rows are idempotent per record and recipient;
+inbox rows are idempotent per record and are decrypted only when an approved
+sender and the recipient key are available. The operational `presence.db` is
+neither migrated nor copied. Discord external IDs require a separate immutable
+provenance-event type because adding them later must not alter a base record.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

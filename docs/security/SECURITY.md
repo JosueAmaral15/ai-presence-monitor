@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Local encrypted sync journal, Phase 4
+
+- [x] Base records are canonical, versioned and bound to deterministic IDs.
+- [x] Mutable local delivery state cannot change a base record payload.
+- [x] Outbound envelopes require a fresh active-peer registry lookup.
+- [x] Inbound envelopes require a fresh active trusted-sender lookup.
+- [x] Duplicate outbox and inbox records are idempotent or fail closed.
+- [x] The dedicated journal is mode `0600` and stores ciphertext, not chat text.
+- [x] Revocation blocks new traffic without making imported history unreadable.
+- [ ] Relay authentication, retention and quota controls remain a later phase.
+- [ ] Import into a cross-device chat read model requires a merge coordinator.
+
+### Residual risk
+
+The journal is not a secret-key store, but its routing metadata reveals device
+IDs, record IDs and local timing. A process under the same OS account can read,
+replace or delete it. SQLite rollback files can briefly contain the same
+ciphertext metadata. There is no remote durability, acknowledgement protocol,
+multi-device relay or production backup in this phase.
+
 ## Task 074 - One-time mutual pairing, Phase 3
 
 - [x] Invitations expire, are signed and contain a random 256-bit bearer secret.

@@ -125,6 +125,18 @@ chat, CLI e adaptador Discord passaram. O gate completo passou 437 testes com
 sdist/wheel e diff. Convites expiram e sao assinados; aceites usam HMAC e
 assinatura Ed25519; nenhum endpoint, identidade ou pareamento real foi criado.
 
+**Sessao 4 em andamento**:
+`docs/planning/TASK-074-session-04-local-sync-journal.md` define registros de
+chat imutaveis e um journal separado de outbox/inbox. A sessao nao migra o
+banco operacional, nao contata relay e nao habilita sincronizacao em segundo
+plano.
+
+**Evidencia da sessao 4 (2026-11-30)**: seis testes de record/journal e 44
+testes combinados passaram. O gate completo passou 443 testes com 87% de
+cobertura, Ruff, mypy em 60 arquivos-fonte, sintaxe shell, build de sdist/wheel
+e diff. Dois journals locais isolados preservaram fila, importacao e
+idempotencia apos reinicio; nenhuma rede ou base operacional foi alterada.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

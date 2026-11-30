@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-11-30 - Keep synchronization state in a ciphertext journal
+
+**Decision**: synchronization uses a dedicated private SQLite journal rather
+than adding outbox/inbox state to the operational presence database. The base
+chat record contains immutable message data, source transport and correlation;
+mutable delivery status and Discord external IDs are excluded.
+
+**Reason**:
+
+- copying or coupling the live presence database would increase corruption and
+  migration risk;
+- deterministic record IDs require one canonical payload for the lifetime of a
+  message;
+- Discord and Codex delivery evidence can change after message creation;
+- storing envelopes instead of imported plaintext preserves the E2EE boundary
+  in offline queues.
+
+**Consequence**: the future merge coordinator decrypts validated inbox records
+and projects them into a local read model idempotently. Discord links and other
+mutable provenance become separate immutable event types. Journal upload state
+is transport evidence only and does not prove remote import or AI processing.
+
 ## 2026-11-30 - Pair devices through explicit mutual approval
 
 **Decision**: device enrollment uses a short-lived signed bearer invitation,
