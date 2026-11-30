@@ -114,6 +114,17 @@ per device; immediate transactions make issue, rotation and revocation atomic
 across processes. Credential authentication identifies a relay caller only and
 does not approve a peer, enable synchronization or authorize AI input.
 
+Session 12 adds a framework-neutral WSGI boundary around those ports. It
+accepts only HTTPS requests according to `wsgi.url_scheme`, authenticates one
+device bearer credential, charges a durable per-device and per-operation
+fixed-window limit, and delegates to the existing upload, pull and acknowledge
+service methods. The adapter ignores forwarded-protocol headers, bounds JSON
+bodies and query strings, rejects request bodies on pull/ack routes and emits
+sanitized JSON errors with `no-store`. Ciphertext, credential hashes and rate
+state remain in three separate private SQLite stores. This is an application
+boundary only: no listener, TLS certificate, HTTP client or process-manager
+configuration is enabled by the module.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

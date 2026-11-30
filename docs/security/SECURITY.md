@@ -1,5 +1,27 @@
 # Security Checklist
 
+## Task 074 - Authenticated HTTP relay boundary, Phase 12
+
+- [x] Non-HTTPS WSGI requests fail before authentication and body parsing.
+- [x] Bearer authentication resolves exactly one active device credential.
+- [x] Upload, pull and acknowledgement delegate under that device identity.
+- [x] JSON bodies, query strings, authorization headers and pagination are bounded.
+- [x] Pull and acknowledgement reject unexpected request bodies.
+- [x] Durable per-device/per-operation limits are atomic across processes.
+- [x] Error responses omit credentials, ciphertext and internal exception text.
+- [x] Responses disable caching and MIME sniffing.
+- [ ] A production TLS listener, reverse-proxy policy and HTTP client remain pending.
+
+### Residual risk
+
+The WSGI server and TLS terminator are outside this module. A deployment must
+set `wsgi.url_scheme` from a trusted connection boundary and must not let an
+untrusted client override it; the adapter deliberately ignores forwarded
+headers. Fixed-window limits reduce request abuse but do not replace edge
+connection limits, bandwidth limits, monitoring, credential rotation or host
+isolation. No route should be exposed until those deployment controls and a
+real two-device E2E have passed.
+
 ## Task 074 - Relay device credentials, Phase 11
 
 - [x] Tokens contain 256 random bits under a versioned prefix.
@@ -9,7 +31,8 @@
 - [x] Rotation revokes the old token and inserts the replacement atomically.
 - [x] Revocation and authentication persist across process restart.
 - [x] Schema, partial-index predicate and private path are validated.
-- [ ] HTTP transport, TLS termination and request rate limits remain pending.
+- [x] The application HTTP boundary authenticates and rate-limits requests.
+- [ ] TLS termination and production listener configuration remain pending.
 
 ### Residual risk
 

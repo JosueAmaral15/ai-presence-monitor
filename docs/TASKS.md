@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 11 - credenciais duraveis do relay concluida
+**Status**: em andamento; sessao 12 - fronteira HTTP autenticada concluida
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -224,6 +224,19 @@ build de sdist/wheel e diff. Emissao concorrente preservou uma unica credencial
 ativa; autenticacao, rotacao, revogacao, reinicio e adulteracao foram validados
 somente em bancos temporarios privados. Nenhum token de producao, listener ou
 recurso externo foi criado.
+
+**Sessao 12 concluida**:
+`docs/planning/TASK-074-session-12-authenticated-http-relay.md` adiciona uma
+aplicacao WSGI pequena, autenticacao bearer, JSON limitado e rate limits
+duraveis por dispositivo. Nenhum listener, certificado, endpoint hospedado ou
+credencial real sera criado nesta sessao.
+
+**Evidencia da sessao 12 (2026-11-30)**: seis testes focados de HTTP/rate limit
+e 24 testes combinados do relay passaram. O gate completo passou 488 testes
+com 87% de cobertura, Ruff, mypy em 69 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. O E2E WSGI em processo usou apenas bancos e identidades
+temporarios; nenhum socket, endpoint, credencial real ou requisicao externa foi
+criado.
 
 ### Task 073 - Distribuicao APT e PPA
 

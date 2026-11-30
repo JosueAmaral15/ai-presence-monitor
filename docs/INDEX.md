@@ -49,6 +49,7 @@
 - [Sessao 09: coordenador recuperavel de pareamento](planning/TASK-074-session-09-pairing-coordinator.md)
 - [Sessao 10: repositorio duravel do relay](planning/TASK-074-session-10-durable-relay-repository.md)
 - [Sessao 11: credenciais de dispositivo do relay](planning/TASK-074-session-11-relay-device-credentials.md)
+- [Sessao 12: fronteira HTTP autenticada do relay](planning/TASK-074-session-12-authenticated-http-relay.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)
