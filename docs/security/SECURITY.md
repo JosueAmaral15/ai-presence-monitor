@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Restart-safe pairing coordinator, Phase 9
+
+- [x] Invitation, acceptance, safety code and local role are verified first.
+- [x] Pairing mutations are serialized by a private Linux advisory lock.
+- [x] Pending state contains public identity metadata but no bearer secret.
+- [x] Peer approval is durable before replay evidence is consumed.
+- [x] Interrupted replay or intent cleanup recovers idempotently.
+- [x] Completed replay, wrong local identity and self-pairing fail closed.
+- [x] A revoked identity cannot be silently approved again.
+- [ ] Artifact transport, CLI/GUI exposure and physical-device E2E remain gated.
+
+### Residual risk
+
+The recovery intent is protected by filesystem ownership and mode `0600`, not
+by an additional signature. A process under the same OS account can already
+replace the peer and replay registries and remains inside the local threat
+boundary. The lock adapter is intentionally Linux-specific while this product
+target remains Linux; unsupported platforms fail rather than run unlocked.
+Pairing artifacts are still exchanged out of band by a future workflow.
+
 ## Task 074 - Restart-safe sync application service, Phase 8
 
 - [x] Sync-journal schema 1 migrates additively to schema 2.
@@ -108,8 +128,8 @@ multi-device relay or production backup in this phase.
 - [x] Modified, expired, mismatched and malformed artifacts fail closed.
 - [x] Used pairing identifiers persist in a private mode-`0600` replay ledger.
 - [x] Pairing grants neither synchronization nor AI-session input permission.
-- [ ] A coordinator must serialize peer approval and replay consumption before
-      the feature can be exposed through CLI or GUI.
+- [x] A coordinator serializes peer approval and replay consumption.
+- [ ] Pairing transport and explicit CLI/GUI confirmation remain required.
 - [ ] A real two-device pairing E2E and revocation test remain release gates.
 
 ### Residual risk

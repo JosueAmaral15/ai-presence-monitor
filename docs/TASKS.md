@@ -186,6 +186,19 @@ backlog; relay indisponivel e escrita incerta do marcador nao duplicam nem
 perdem a projecao. Nenhum runtime, timer, endpoint ou banco operacional foi
 alterado.
 
+**Sessao 9 concluida**:
+`docs/planning/TASK-074-session-09-pairing-coordinator.md` serializa a aprovacao
+local de um artefato de pareamento ja verificado, persiste uma intencao minima
+de recuperacao e consome o convite somente depois de a chave publica confiavel
+estar duravel. CLI, GUI e transporte dos artefatos continuam desabilitados.
+
+**Evidencia da sessao 9 (2026-11-30)**: 21 testes focados de coordenador,
+pareamento e identidade passaram. O gate completo passou 470 testes com 87%
+de cobertura, Ruff, mypy em 65 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Falhas injetadas antes e depois da evidencia de replay
+foram recuperadas sem trocar chaves ou reativar identidade revogada. Nenhum
+dispositivo real, endpoint ou runtime foi alterado.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

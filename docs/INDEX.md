@@ -46,6 +46,7 @@
 - [Sessao 06: engine de sincronizacao at-least-once](planning/TASK-074-session-06-sync-engine.md)
 - [Sessao 07: merge no read model do chat](planning/TASK-074-session-07-chat-read-model-merge.md)
 - [Sessao 08: servico de sync recuperavel apos reinicio](planning/TASK-074-session-08-restart-safe-sync-service.md)
+- [Sessao 09: coordenador recuperavel de pareamento](planning/TASK-074-session-09-pairing-coordinator.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)

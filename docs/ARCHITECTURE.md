@@ -87,6 +87,15 @@ message, while a relay failure cannot block recovery of an older local
 backlog. This coordinator remains an explicitly invoked application service;
 no timer, network server or background synchronization is enabled yet.
 
+Session 09 coordinates the local commit of an already verified pairing. A
+Linux advisory lock serializes mutations, and a private pending-intent file
+records only the pairing ID, role, verified public identity, display name and
+approval time. Peer approval is written before replay consumption. If either
+later write is uncertain, explicit recovery repeats the idempotent approval,
+repairs replay evidence and clears the intent. The coordinator rejects wrong
+local identities, self-pairing, completed replay, revoked identities and unsafe
+lock or state files. It does not transport pairing artifacts or enable sync.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

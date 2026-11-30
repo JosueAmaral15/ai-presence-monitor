@@ -24,6 +24,7 @@ from .sync_crypto import (
 KEYSTORE_VERSION = 1
 PEER_REGISTRY_VERSION = 1
 PAIRING_REPLAY_VERSION = 1
+PAIRING_COMMIT_VERSION = 1
 MIN_DEVICE_PASSPHRASE_LENGTH = 12
 MAX_DEVICE_PASSPHRASE_BYTES = 1024
 MAX_IDENTITY_FILE_BYTES = 64 * 1024
@@ -104,6 +105,56 @@ class TrustedPeer:
             display_name=_require_display_name(value["display_name"]),
             approved_at_ms=approved,
             revoked_at_ms=revoked,
+        )
+
+
+@dataclass(frozen=True)
+class PendingPairingCommit:
+    pairing_id: str
+    role: str
+    peer_identity: DevicePublicIdentity
+    display_name: str
+    approved_at_ms: int
+
+    def __post_init__(self) -> None:
+        _require_pairing_id(self.pairing_id)
+        if self.role not in {"inviter", "receiver"}:
+            raise SyncIdentityError("Invalid pending pairing role.")
+        _require_display_name(self.display_name)
+        _require_timestamp(self.approved_at_ms, "approval")
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "pairing_id": self.pairing_id,
+            "role": self.role,
+            "peer_identity": self.peer_identity.to_dict(),
+            "display_name": self.display_name,
+            "approved_at_ms": self.approved_at_ms,
+        }
+
+    @classmethod
+    def from_dict(cls, value: object) -> PendingPairingCommit:
+        if not isinstance(value, dict) or set(value) != {
+            "pairing_id",
+            "role",
+            "peer_identity",
+            "display_name",
+            "approved_at_ms",
+        }:
+            raise SyncIdentityError("Invalid pending pairing commit fields.")
+        identity = value["peer_identity"]
+        if not isinstance(identity, dict):
+            raise SyncIdentityError("Invalid pending pairing peer identity.")
+        try:
+            peer_identity = DevicePublicIdentity.from_dict(identity)
+        except InvalidSyncEnvelopeError as exc:
+            raise SyncIdentityError("Invalid pending pairing peer identity.") from exc
+        return cls(
+            pairing_id=_require_pairing_id(value["pairing_id"]),
+            role=_require_string(value["role"], "pending pairing role"),
+            peer_identity=peer_identity,
+            display_name=_require_display_name(value["display_name"]),
+            approved_at_ms=_require_timestamp(value["approved_at_ms"], "approval"),
         )
 
 
@@ -346,6 +397,55 @@ class PairingReplayStore:
         if len(result) != len(values):
             raise SyncIdentityError("Pairing replay registry contains duplicates.")
         return result
+
+
+class PairingCommitStore:
+    def __init__(self, path: Path):
+        self.path = path.expanduser()
+
+    def load(self) -> PendingPairingCommit | None:
+        if not self.path.exists() and not self.path.is_symlink():
+            return None
+        document = _read_private_json(self.path, MAX_PEER_REGISTRY_BYTES)
+        if set(document) != {"version", "pending"}:
+            raise SyncIdentityError("Invalid pending pairing commit document.")
+        if document["version"] != PAIRING_COMMIT_VERSION:
+            raise SyncIdentityError("Unsupported pending pairing commit version.")
+        return PendingPairingCommit.from_dict(document["pending"])
+
+    def stage(self, pending: PendingPairingCommit) -> PendingPairingCommit:
+        existing = self.load()
+        if existing is not None:
+            if existing != pending:
+                raise SyncIdentityError("Another pairing commit requires recovery.")
+            return existing
+        _atomic_private_write(
+            self.path,
+            _canonical_json(
+                {"version": PAIRING_COMMIT_VERSION, "pending": pending.to_dict()}
+            )
+            + b"\n",
+            replace_existing=False,
+        )
+        return pending
+
+    def clear(self, pairing_id: str) -> None:
+        clean_id = _require_pairing_id(pairing_id)
+        pending = self.load()
+        if pending is None:
+            return
+        if pending.pairing_id != clean_id:
+            raise SyncIdentityError("Pending pairing commit ID does not match.")
+        _validate_private_path(self.path)
+        try:
+            self.path.unlink()
+            directory_descriptor = os.open(self.path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_descriptor)
+            finally:
+                os.close(directory_descriptor)
+        except OSError as exc:
+            raise SyncIdentityError("Unable to clear pending pairing commit.") from exc
 
 
 def device_safety_fingerprint(identity: DevicePublicIdentity) -> str:
