@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 1 - contrato criptografico e ameacas
+**Status**: em andamento; sessao 3 - pareamento mutuo de uso unico
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -112,6 +112,18 @@ focados combinados passaram. O gate completo passou 431 testes com 87% de
 cobertura, Ruff, mypy, sintaxe shell, build e diff. Arquivos privados usam
 criacao atomica, modo `0600`, scrypt e AES-256-GCM; nenhum arquivo real ou
 segredo foi criado durante os testes.
+
+**Sessao 3 em andamento**:
+`docs/planning/TASK-074-session-03-one-time-pairing.md` implementa convite
+curto, aceite assinado, comparacao humana e ledger persistente de replay. O
+coordenador transacional, a CLI/GUI e o E2E entre dois dispositivos continuam
+pendentes; esta sessao ainda nao habilita relay ou sincronizacao automatica.
+
+**Evidencia da sessao 3 (2026-11-30)**: 38 testes focados de sincronizacao,
+chat, CLI e adaptador Discord passaram. O gate completo passou 437 testes com
+87% de cobertura, Ruff, mypy em 58 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Convites expiram e sao assinados; aceites usam HMAC e
+assinatura Ed25519; nenhum endpoint, identidade ou pareamento real foi criado.
 
 ### Task 073 - Distribuicao APT e PPA
 

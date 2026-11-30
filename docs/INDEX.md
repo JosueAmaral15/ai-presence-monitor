@@ -40,6 +40,7 @@
 - [Plano de sincronizacao criptografada do chat entre dispositivos](planning/TASK-074-secure-cross-device-chat-sync.md)
 - [Sessao 01 da sincronizacao criptografada](planning/TASK-074-session-01-encrypted-sync-foundation.md)
 - [Sessao 02: keystore e dispositivos confiaveis](planning/TASK-074-session-02-device-keystore.md)
+- [Sessao 03: pareamento mutuo de uso unico](planning/TASK-074-session-03-one-time-pairing.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)

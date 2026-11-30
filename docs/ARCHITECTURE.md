@@ -34,6 +34,15 @@ readable files fail closed. Approved peer public keys live in a separate
 revocable registry. Neither file is SQLite data or application configuration,
 and neither is created until a future explicit setup command requests it.
 
+Session 03 defines the side-effect-free one-time pairing artifacts. Device A
+signs a short-lived invitation containing a random 256-bit bearer secret;
+Device B verifies it, compares a derived safety code through an independent
+channel and signs an HMAC-bound acceptance. The inviter verifies both the
+proof and Device B's signature before either side may persist trust. A private
+replay ledger can consume pairing identifiers, but the future setup
+coordinator must serialize peer approval and replay consumption. No pairing
+artifact grants synchronization or AI-input permission by itself.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

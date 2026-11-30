@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-11-30 - Pair devices through explicit mutual approval
+
+**Decision**: device enrollment uses a short-lived signed bearer invitation,
+a human-compared safety code and a receiver-signed acceptance bound to the
+invitation secret. Pairing identifiers are consumed in a private replay
+ledger. Pairing does not inherit continuation or remote-input authorization.
+
+**Reason**:
+
+- a shared long-lived password cannot identify or revoke individual devices;
+- a self-signature proves artifact integrity but not the identity of a new
+  device, so an independent safety-code comparison remains mandatory;
+- a signed acceptance proves control of the receiver identity while the HMAC
+  proves possession of the invitation;
+- replay state must survive process restarts.
+
+**Consequence**: this phase exposes pure artifacts and persistence primitives,
+not a user-facing pairing command. The future coordinator must obtain explicit
+approval on both devices and serialize trusted-peer and replay-ledger writes.
+Until that coordinator and a two-device E2E pass exist, pairing is not an
+operational product feature.
+
 ## 2026-11-30 - Encrypt device identity separately from chat and configuration
 
 **Decision**: private synchronization keys use a dedicated, versioned,

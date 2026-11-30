@@ -23,6 +23,7 @@ from .sync_crypto import (
 
 KEYSTORE_VERSION = 1
 PEER_REGISTRY_VERSION = 1
+PAIRING_REPLAY_VERSION = 1
 MIN_DEVICE_PASSPHRASE_LENGTH = 12
 MAX_DEVICE_PASSPHRASE_BYTES = 1024
 MAX_IDENTITY_FILE_BYTES = 64 * 1024
@@ -308,6 +309,45 @@ class TrustedPeerStore:
         )
 
 
+class PairingReplayStore:
+    def __init__(self, path: Path):
+        self.path = path.expanduser()
+
+    def is_used(self, pairing_id: str) -> bool:
+        return pairing_id in self._load()
+
+    def mark_used(self, pairing_id: str) -> None:
+        clean_id = _require_pairing_id(pairing_id)
+        used = self._load()
+        if clean_id in used:
+            raise SyncIdentityError("Pairing invitation was already used.")
+        used.add(clean_id)
+        _atomic_private_write(
+            self.path,
+            _canonical_json(
+                {"version": PAIRING_REPLAY_VERSION, "used_pairing_ids": sorted(used)}
+            )
+            + b"\n",
+            replace_existing=True,
+        )
+
+    def _load(self) -> set[str]:
+        if not self.path.exists() and not self.path.is_symlink():
+            return set()
+        document = _read_private_json(self.path, MAX_PEER_REGISTRY_BYTES)
+        if set(document) != {"version", "used_pairing_ids"}:
+            raise SyncIdentityError("Invalid pairing replay registry fields.")
+        if document["version"] != PAIRING_REPLAY_VERSION:
+            raise SyncIdentityError("Unsupported pairing replay registry version.")
+        values = document["used_pairing_ids"]
+        if not isinstance(values, list):
+            raise SyncIdentityError("Pairing replay registry must contain a list.")
+        result = {_require_pairing_id(value) for value in values}
+        if len(result) != len(values):
+            raise SyncIdentityError("Pairing replay registry contains duplicates.")
+        return result
+
+
 def device_safety_fingerprint(identity: DevicePublicIdentity) -> str:
     digest = hashlib.sha256(_canonical_json(identity.to_dict())).hexdigest()
     return "-".join(digest[index : index + 4] for index in range(0, 20, 4))
@@ -506,6 +546,13 @@ def _require_display_name(value: object) -> str:
     if not name or len(name) > 100 or any(character in name for character in "\r\n"):
         raise SyncIdentityError("Invalid device display name.")
     return name
+
+
+def _require_pairing_id(value: object) -> str:
+    text = _require_string(value, "pairing ID")
+    if len(text) != 32 or any(character not in "0123456789abcdef" for character in text):
+        raise SyncIdentityError("Invalid pairing ID.")
+    return text
 
 
 def _require_timestamp(value: object, label: str) -> int:

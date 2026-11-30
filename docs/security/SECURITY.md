@@ -1,5 +1,26 @@
 # Security Checklist
 
+## Task 074 - One-time mutual pairing, Phase 3
+
+- [x] Invitations expire, are signed and contain a random 256-bit bearer secret.
+- [x] Acceptances are bound to the invitation by HMAC and signed by the receiver.
+- [x] A human-compared safety code covers the secret and both public identities.
+- [x] Modified, expired, mismatched and malformed artifacts fail closed.
+- [x] Used pairing identifiers persist in a private mode-`0600` replay ledger.
+- [x] Pairing grants neither synchronization nor AI-session input permission.
+- [ ] A coordinator must serialize peer approval and replay consumption before
+      the feature can be exposed through CLI or GUI.
+- [ ] A real two-device pairing E2E and revocation test remain release gates.
+
+### Residual risk
+
+The invitation is a bearer credential. Anyone who obtains it before expiry can
+attempt enrollment; users must compare the safety code through an independent
+channel and approve the displayed device on both ends. The current replay file
+prevents sequential reuse but is not a multi-process transaction with the peer
+registry. The future coordinator must permit only one pairing mutation at a
+time and recover conservatively from a crash between those writes.
+
 ## Task 074 - Encrypted device identity, Phase 2
 
 - [x] Private keys are encrypted with AES-256-GCM under a scrypt-derived key.
@@ -16,8 +37,9 @@
 The encrypted file protects keys at rest but not after the user unlocks them.
 The passphrase quality remains the operator's responsibility, and a process
 running as the same OS user can replace the registry or inspect unlocked
-process memory. Background unlock, recovery, hardware-backed storage and
-one-time pairing are not implemented in this phase.
+process memory. Background unlock, recovery and hardware-backed storage are not
+implemented in this phase. One-time pairing primitives are implemented
+separately in Phase 3, but are not exposed operationally.
 
 ## Task 074 - Encrypted cross-device chat synchronization, Phase 1
 
@@ -30,8 +52,10 @@ one-time pairing are not implemented in this phase.
       fail closed.
 - [x] Synchronization remains an optional dependency with no implicit network or
       database behavior.
-- [ ] Private key storage, pairing, revocation and recovery require a later
-      threat-model review before they can be enabled.
+- [x] Private key storage and pairing primitives have separate threat-model
+      reviews and remain disabled operationally.
+- [ ] Recovery and the user-facing revocation workflow require later reviews
+      before synchronization can be enabled.
 
 ### Residual risk
 
