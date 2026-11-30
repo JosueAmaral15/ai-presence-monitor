@@ -1,5 +1,28 @@
 # Decisions
 
+## 2026-11-30 - Synchronize explicit chat records, not live application data
+
+**Decision**: cross-device chat uses immutable, recipient-specific,
+end-to-end-encrypted envelopes. Local SQLite remains a cache and delivery
+ledger. An untrusted relay may route ciphertext but cannot receive message,
+project, worker or session plaintext. Discord is a bounded recovery adapter for
+monitor-owned markers, not the canonical database.
+
+**Reason**:
+
+- copying SQLite or `.codex` risks corruption, conflicts and credential leaks;
+- a second computer must recover messages created while it was offline;
+- one shared password does not provide device revocation or sender authenticity;
+- mobile clients need the same conversation contract without pretending they
+  can execute desktop automation locally.
+
+**Consequence**:
+
+Every device requires an approved encryption and signing identity. Messages
+are append-only and idempotent. Pairing, relay deployment and mobile clients
+are separate gates. Phase 1 proves only the cryptographic contract; it does not
+claim a hosted or two-device E2E service.
+
 ## 2026-11-15 - Recovery observes provider capacity, not quota window names
 
 **Decision**: expose one Availability Recovery policy per worker profile.

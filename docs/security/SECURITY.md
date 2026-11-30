@@ -1,5 +1,28 @@
 # Security Checklist
 
+## Task 074 - Encrypted cross-device chat synchronization, Phase 1
+
+- [x] Only explicit monitor chat records are in scope; live SQLite and `.codex`
+      data are excluded.
+- [x] Encryption uses maintained library primitives rather than custom crypto.
+- [x] Each envelope targets one device and uses a fresh ephemeral key and nonce.
+- [x] Routing metadata is authenticated and sender signatures are mandatory.
+- [x] Wrong recipient, unapproved sender, tampering, replay and unknown versions
+      fail closed.
+- [x] Synchronization remains an optional dependency with no implicit network or
+      database behavior.
+- [ ] Private key storage, pairing, revocation and recovery require a later
+      threat-model review before they can be enabled.
+
+### Residual risk
+
+Phase 1 keeps private key bytes only in memory and does not define production
+key persistence. A process with access to a future unlocked private key can
+decrypt or impersonate that device. Relay routing metadata will reveal that two
+opaque device identifiers exchanged records and when; content and logical
+session metadata remain encrypted. Cryptographic authenticity does not grant
+permission to affect an AI session.
+
 ## Task 073 - APT and PPA distribution
 
 - [x] Source artifacts are generated only from a clean tracked commit.

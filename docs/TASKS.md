@@ -2,6 +2,103 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 078 - Escalonamento de bloqueio autonomo para conversa humana
+
+**Prioridade**: Alta
+**Status**: planejada; depende da Task 074 para sincronizacao entre dispositivos
+**Objetivo**: quando uma sessao nao puder continuar com ferramentas autonomas,
+registrar um evento correlacionado, notificar o canal Discord do usuario uma
+unica vez e encaminhar a resposta autorizada para a sessao exata.
+
+- [ ] Definir o evento tipado `human_attention_required` e causas permitidas.
+- [ ] Persistir o incidente antes de qualquer notificacao externa.
+- [ ] Deduplicar por episodio e rearmar somente depois de resolucao ou atividade.
+- [ ] Publicar uma mensagem Discord sem segredos, prompts integrais ou IDs brutos.
+- [ ] Correlacionar a resposta autorizada com projeto, agente e sessao exata.
+- [ ] Distinguir transporte iniciado, input emitido e confirmacao posterior.
+- [ ] Cobrir falta de autorizacao, cota, sessao ambigua e falha de ferramenta.
+
+### Task 077 - Feedback do produto e secao About
+
+**Prioridade**: Media
+**Status**: planejada
+**Objetivo**: oferecer informacoes verificaveis do produto e um canal seguro de
+feedback que notifique o mantenedor sem embutir credenciais no aplicativo.
+
+- [ ] Adicionar **About** com versao, licenca, repositorio, documentacao,
+      privacidade, canal de atualizacao e diagnostico sanitizado.
+- [ ] Adicionar feedback categorizado em sugestao, defeito, documentacao e
+      seguranca.
+- [ ] Enviar feedback pelo backend autenticado e aplicar rate limit e anti-spam.
+- [ ] Notificar o mantenedor sem expor email, webhook ou token no cliente.
+- [ ] Permitir exportar uma previa sanitizada antes do envio.
+- [ ] Documentar retencao, consentimento, privacidade e resposta a abuso.
+
+### Task 076 - Documentacao offline e website publico
+
+**Prioridade**: Alta
+**Status**: planejada
+**Objetivo**: fornecer a mesma documentacao versionada dentro do pacote e em
+um website pesquisavel, acessivel pelo aplicativo e implantavel na Vercel.
+
+- [ ] Definir uma unica fonte Markdown para evitar divergencia entre canais.
+- [ ] Gerar indice, busca, links por versao e paginas de primeiros passos.
+- [ ] Incluir documentacao offline no wheel, `.deb` e bundle Linux.
+- [ ] Adicionar **Open documentation** na bandeja, com fallback offline.
+- [ ] Preparar website responsivo e acessivel para deploy na Vercel.
+- [ ] Validar links, build limpo, navegacao por teclado e modo offline.
+
+### Task 075 - Cliente PWA para tablets e smartphones
+
+**Prioridade**: Alta
+**Status**: planejada; depende do contrato e do relay da Task 074
+**Objetivo**: permitir que dispositivos pequenos consultem conversas, respondam
+perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
+`codex queue` ou automacao de desktop local.
+
+- [ ] Criar PWA responsiva com cache offline e instalacao no dispositivo.
+- [ ] Exibir projetos, agentes, sessoes, mensagens e estados de entrega.
+- [ ] Permitir respostas correlacionadas e controles remotos explicitamente
+      autorizados.
+- [ ] Manter execucao local de Codex no computador que hospeda a sessao.
+- [ ] Implementar notificacoes opt-in sem incluir conteudo sensivel na tela
+      bloqueada.
+- [ ] Cobrir perda de rede, revogacao, dispositivo perdido e fila offline.
+
+### Task 074 - Sincronizacao criptografada do chat entre dispositivos
+
+**Prioridade**: Critica
+**Status**: em andamento; sessao 1 - contrato criptografico e ameacas
+**Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
+**Plano da sessao**:
+`docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
+**Objetivo**: fazer as conversas explicitas e correlacionadas do AI Presence
+Monitor aparecerem em computadores pareados, inclusive mensagens anteriores do
+Discord pertencentes ao monitor, sem sincronizar bancos ativos, `.codex`,
+credenciais ou conversas alheias.
+
+- [x] Registrar escopo, fases, ameacas, gates e rollback antes do codigo.
+- [x] Definir identidade de dispositivo e envelope imutavel versionado.
+- [x] Implementar o contrato criptografico ponto a ponto autenticado e rejeicao
+      de replay conhecido; persistencia do replay pertence a fase de inbox.
+- [ ] Implementar pareamento de uso unico, aprovacao mutua e revogacao.
+- [ ] Criar relay que armazena somente ciphertext e metadados minimos de rota.
+- [ ] Sincronizar mensagens append-only com fila offline e idempotencia.
+- [ ] Importar do Discord somente marcadores do monitor e respostas autorizadas.
+- [ ] Validar dois computadores reais, interrupcao, duplicata e dispositivo
+      revogado.
+- [ ] Manter o relay incapaz de ler conteudo, sessao, prompt ou resposta.
+
+**Limite da sessao 1**: o contrato criptografico e os testes locais nao
+constituem um servico hospedado, pareamento real nem sincronizacao E2E entre
+dois computadores. Nenhum endpoint externo sera criado ou acessado nesta fase.
+
+**Evidencia da sessao 1 (2026-11-30)**: seis testes criptograficos e doze testes
+de chat passaram. O gate completo passou 424 testes com 87% de cobertura,
+Ruff, mypy, sintaxe shell, build de sdist/wheel e diff. A implementacao usa
+X25519, HKDF-SHA256, ChaCha20-Poly1305 e Ed25519 do `cryptography` como extra
+opcional; nenhuma chave foi persistida e nenhuma rede ou migracao foi ativada.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

@@ -31,12 +31,16 @@ Changelog = "https://github.com/JosueAmaral15/ai-presence-monitor/blob/main/docs
 dev = [
     "build>=1.2",
     "coverage>=7.6",
+    "cryptography>=42,<48",
     "mypy>=1.11",
     "ruff>=0.8",
     "setuptools>=77",
 ]
 tray = [
     "PySide6>=6.7",
+]
+sync = [
+    "cryptography>=42,<48",
 ]
 
 [project.scripts]

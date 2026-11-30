@@ -11,6 +11,21 @@ O AI Presence Monitor tem cinco blocos:
 - **Rule Engine**: protocolos e limiares em `protocols.py`, janela de expediente em `work_window.py` e avaliacao em `cli._check_once`.
 - **Notifiers**: Discord, Telegram e escalonamento vermelho.
 
+## Encrypted cross-device chat boundary
+
+Task 074 adds an opt-in synchronization boundary for the explicit agent chat.
+It does not synchronize the live SQLite file or the Codex repository. Each
+logical record is sealed separately for one approved recipient with an
+ephemeral X25519 agreement, HKDF-SHA256, ChaCha20-Poly1305 and an Ed25519 sender
+signature. Protocol version, sender, recipient, record identifier, timestamp
+and ephemeral key are authenticated associated data.
+
+The future relay receives ciphertext and minimum routing metadata only. Local
+authorization remains independent: decrypting a record does not authorize
+`codex queue`, continuation, GUI input or activity synchronization. Device key
+storage, pairing, revocation, relay and import ledgers are subsequent phases;
+the first phase has no network or database side effects.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.
