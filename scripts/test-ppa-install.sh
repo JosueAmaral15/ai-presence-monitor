@@ -84,7 +84,7 @@ run_as_fresh_user ai-presence doctor --json >"$test_root/doctor.json" || \
 printf 'Fresh diagnostic exits: schema=%s doctor=%s\n' \
     "$schema_status" "$doctor_status"
 test "$schema_status" -eq 1
-test "$doctor_status" -eq 2
+test "$doctor_status" -eq 0
 
 python3 - "$test_root/schema.json" "$test_root/doctor.json" <<'PY'
 import json
