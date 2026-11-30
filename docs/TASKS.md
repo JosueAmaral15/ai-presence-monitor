@@ -199,6 +199,19 @@ sdist/wheel e diff. Falhas injetadas antes e depois da evidencia de replay
 foram recuperadas sem trocar chaves ou reativar identidade revogada. Nenhum
 dispositivo real, endpoint ou runtime foi alterado.
 
+**Sessao 10 concluida**:
+`docs/planning/TASK-074-session-10-durable-relay-repository.md` implementa o
+adaptador SQLite duravel do port do relay, com quota atomica, retencao,
+reinicio e validacao fail-closed. HTTP, TLS e credenciais de dispositivo
+continuam em uma camada posterior.
+
+**Evidencia da sessao 10 (2026-11-30)**: seis testes do repositorio duravel e
+20 testes combinados de relay/engine/servico passaram. O gate completo passou
+476 testes com 87% de cobertura, Ruff, mypy em 66 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. Duas instancias SQLite concorrentes
+respeitaram quota um; reinicio, ack, retencao e deteccao de adulteracao foram
+validados somente em bancos temporarios privados.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

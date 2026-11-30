@@ -96,6 +96,15 @@ repairs replay evidence and clears the intent. The coordinator rejects wrong
 local identities, self-pairing, completed replay, revoked identities and unsafe
 lock or state files. It does not transport pairing artifacts or enable sync.
 
+Session 10 implements the durable relay repository behind the existing port.
+A dedicated private SQLite database stores envelope JSON and minimum routing,
+sequence, retention and acknowledgement metadata. `BEGIN IMMEDIATE` encloses
+duplicate lookup, active-recipient quota and insertion, so independent relay
+processes cannot both exceed one recipient's limit. Every read reconstructs
+the signed envelope and verifies that its sender, recipient and record ID match
+the indexed columns. This adapter is durable storage only; no HTTP listener,
+device authentication, TLS endpoint or production path is configured.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.
