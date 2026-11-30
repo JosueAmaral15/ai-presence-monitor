@@ -13,7 +13,7 @@ MAX_CHAT_AGENT_LENGTH = 200
 MAX_CHAT_SESSION_LENGTH = 512
 CHAT_ROLES = frozenset({"human", "agent", "system"})
 CHAT_DIRECTIONS = frozenset({"to_agent", "from_agent", "local"})
-CHAT_TRANSPORTS = frozenset({"native", "discord", "local"})
+CHAT_TRANSPORTS = frozenset({"native", "discord", "local", "sync"})
 CHAT_STATES = frozenset(
     {
         "queued",

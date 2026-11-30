@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-11-30 - Merge remote chat as an additive local projection
+
+**Decision**: validated remote records create new local `sync` messages and a
+schema-5 provenance mapping. They never overwrite local messages, inherit
+native delivery state or reuse source correlation as a local dispatch key.
+
+**Reason**:
+
+- a synchronized copy must appear in the existing chat UI and history;
+- source Discord/Codex evidence belongs to the origin device and may be stale;
+- one record ID must map to one immutable local projection;
+- preserving source provenance separately supports audit without granting
+  execution authority.
+
+**Consequence**: schema downgrade is unsupported and destructive rollback is
+forbidden. Disabling synchronization leaves imported chat copies intact. A
+future service will call the merger for newly imported records, but it must not
+turn those records into AI input without a separate human-authorized action.
+
 ## 2026-11-30 - Import encrypted records before relay acknowledgement
 
 **Decision**: inbound synchronization commits the encrypted inbox envelope

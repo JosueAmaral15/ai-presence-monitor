@@ -26,7 +26,7 @@ class DispatchAuditTests(unittest.TestCase):
 
             PresenceStore(path)
 
-            self.assertEqual(SCHEMA_VERSION, 4)
+            self.assertEqual(SCHEMA_VERSION, 5)
             self.assertTrue(inspect_schema(path).healthy)
             with sqlite3.connect(path) as conn:
                 value = conn.execute("SELECT value FROM preserved").fetchone()[0]

@@ -69,6 +69,14 @@ uncertain, the next pull observes a local duplicate and retries only the ack.
 The engine returns newly decrypted immutable records to a future read-model
 merger; it still does not modify operational chat tables.
 
+Session 07 adds the explicit merge boundary. Schema 5 introduces
+`agent_sync_imports`, an additive provenance map from immutable record IDs to
+new local message rows. The merger reuses the local worker/agent/session
+conversation, inserts remote content with transport `sync` and state
+`received`, and never updates an existing message. Source correlation stays in
+the provenance row; the local correlation is `sync_record:<record_id>` for
+idempotency. A conflicting payload for the same record ID fails closed.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

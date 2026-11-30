@@ -159,6 +159,17 @@ Ruff, mypy em 62 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
 E2E usou dois journals temporarios e relay em memoria, nao rede ou maquinas
 fisicas distintas.
 
+**Sessao 7 em andamento**:
+`docs/planning/TASK-074-session-07-chat-read-model-merge.md` adiciona migracao
+aditiva para projetar registros remotos no chat local sem substituir mensagens
+ou evidencias locais. Rollback destrutivo de schema e proibido.
+
+**Evidencia da sessao 7 (2026-11-30)**: quatro testes de merge e 69 testes de
+migracao/chat/sincronizacao passaram. O gate completo passou 457 testes com 87%
+de cobertura, Ruff, mypy em 63 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Apenas bancos temporarios foram migrados; o runtime
+instalado e o banco operacional permaneceram intactos.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 074 - Local chat read-model merge, Phase 7
+
+- [x] Schema 5 is additive and preserves schema-4 chat rows.
+- [x] One immutable record maps to one new local message.
+- [x] Duplicate merge returns the existing projection without mutation.
+- [x] Conflicting content under one record ID fails closed.
+- [x] Source device, IDs, transport and correlation remain auditable.
+- [x] Imported messages use `sync`/`received`, not native delivery evidence.
+- [x] Remote correlation does not grant dispatch or continuation permission.
+- [ ] Automatic engine-to-merger service orchestration remains disabled.
+
+### Residual risk
+
+Decrypted chat content is stored in the normal local presence database and has
+the same at-rest protection as existing local chat. A process with access to
+that database can read or alter projections; later duplicate verification will
+detect alteration of mapped immutable fields. User-facing deletion, retention
+and backup policy for synchronized copies still require product decisions.
+
 ## Task 074 - At-least-once synchronization engine, Phase 6
 
 - [x] Outbound dequeue rechecks the active recipient registry.
