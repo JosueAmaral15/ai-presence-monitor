@@ -73,7 +73,10 @@ run_as_fresh_user() {
         "$@"
 }
 
-run_as_fresh_user ai-presence schema-status --json >"$test_root/schema.json"
+schema_status=0
+run_as_fresh_user ai-presence schema-status --json >"$test_root/schema.json" || \
+    schema_status=$?
+test "$schema_status" -eq 1
 doctor_status=0
 run_as_fresh_user ai-presence doctor --json >"$test_root/doctor.json" || \
     doctor_status=$?
