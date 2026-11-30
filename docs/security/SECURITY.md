@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 074 - Encrypted device identity, Phase 2
+
+- [x] Private keys are encrypted with AES-256-GCM under a scrypt-derived key.
+- [x] Production scrypt parameters follow a documented OWASP minimum profile.
+- [x] Salt and nonce are random and cleartext metadata is authenticated.
+- [x] Creation refuses replacement and uses an atomic non-overwriting operation.
+- [x] Symlinks and group/world-readable identity or peer files fail closed.
+- [x] Untrusted KDF parameters have explicit memory and parallelism bounds.
+- [x] Peer key substitution and silent reapproval after revocation are rejected.
+- [x] Repository ignore rules cover the default identity filenames.
+
+### Residual risk
+
+The encrypted file protects keys at rest but not after the user unlocks them.
+The passphrase quality remains the operator's responsibility, and a process
+running as the same OS user can replace the registry or inspect unlocked
+process memory. Background unlock, recovery, hardware-backed storage and
+one-time pairing are not implemented in this phase.
+
 ## Task 074 - Encrypted cross-device chat synchronization, Phase 1
 
 - [x] Only explicit monitor chat records are in scope; live SQLite and `.codex`

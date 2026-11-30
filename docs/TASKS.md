@@ -81,6 +81,8 @@ credenciais ou conversas alheias.
 - [x] Definir identidade de dispositivo e envelope imutavel versionado.
 - [x] Implementar o contrato criptografico ponto a ponto autenticado e rejeicao
       de replay conhecido; persistencia do replay pertence a fase de inbox.
+- [x] Implementar keystore local criptografado e registro revogavel de chaves
+      publicas, ainda sem habilitar servico ou rede.
 - [ ] Implementar pareamento de uso unico, aprovacao mutua e revogacao.
 - [ ] Criar relay que armazena somente ciphertext e metadados minimos de rota.
 - [ ] Sincronizar mensagens append-only com fila offline e idempotencia.
@@ -98,6 +100,18 @@ de chat passaram. O gate completo passou 424 testes com 87% de cobertura,
 Ruff, mypy, sintaxe shell, build de sdist/wheel e diff. A implementacao usa
 X25519, HKDF-SHA256, ChaCha20-Poly1305 e Ed25519 do `cryptography` como extra
 opcional; nenhuma chave foi persistida e nenhuma rede ou migracao foi ativada.
+
+**Sessao 2 em andamento**:
+`docs/planning/TASK-074-session-02-device-keystore.md` implementa identidade
+local criptografada e registro revogavel de pares publicos. O handshake de
+pareamento de uso unico e uma sessao posterior, evitando misturar persistencia
+de chaves com protocolo de rede.
+
+**Evidencia da sessao 2 (2026-11-30)**: sete testes de identidade e 25 testes
+focados combinados passaram. O gate completo passou 431 testes com 87% de
+cobertura, Ruff, mypy, sintaxe shell, build e diff. Arquivos privados usam
+criacao atomica, modo `0600`, scrypt e AES-256-GCM; nenhum arquivo real ou
+segredo foi criado durante os testes.
 
 ### Task 073 - Distribuicao APT e PPA
 

@@ -26,6 +26,14 @@ authorization remains independent: decrypting a record does not authorize
 storage, pairing, revocation, relay and import ledgers are subsequent phases;
 the first phase has no network or database side effects.
 
+Session 02 persists the private device identity only in a dedicated
+passphrase-encrypted file. scrypt derives an AES-256-GCM key from the
+passphrase, and the cleartext header is authenticated. Creation is
+non-destructive and atomic; existing identities, symlinks and group/world
+readable files fail closed. Approved peer public keys live in a separate
+revocable registry. Neither file is SQLite data or application configuration,
+and neither is created until a future explicit setup command requests it.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

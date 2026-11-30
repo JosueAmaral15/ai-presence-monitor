@@ -9,6 +9,8 @@ venv/
 control.json
 .ai-presence-monitor.env
 presence.db
+device-identity.json
+trusted-peers.json
 *.sqlite
 *.sqlite3
 build/

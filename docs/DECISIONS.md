@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-11-30 - Encrypt device identity separately from chat and configuration
+
+**Decision**: private synchronization keys use a dedicated, versioned,
+passphrase-encrypted file with atomic creation and mode `0600`. Approved peer
+public keys use a separate revocable registry. Neither belongs in SQLite,
+`.env`, `control.json` or the repository.
+
+**Reason**:
+
+- the chat database is routinely backed up and inspected and must not become a
+  credential store;
+- a passphrase-encrypted export is portable across the currently supported
+  Linux computers without making a desktop keyring mandatory;
+- public peer identity, approval and revocation need independent lifecycle and
+  audit semantics;
+- refusing replacement protects encrypted history from accidental key loss.
+
+**Consequence**: unattended background synchronization will require an
+explicit unlock strategy in a later phase. The current component does not read
+passphrases from environment variables or command arguments, and no runtime
+service uses the keystore yet.
+
 ## 2026-11-30 - Synchronize explicit chat records, not live application data
 
 **Decision**: cross-device chat uses immutable, recipient-specific,
