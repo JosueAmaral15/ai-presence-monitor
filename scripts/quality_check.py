@@ -69,6 +69,7 @@ def main() -> int:
             "scripts/test-python-matrix.sh",
             "scripts/test-deb-containers.sh",
             "scripts/test-debian-source-containers.sh",
+            "scripts/test-ppa-install.sh",
             "start-tray.sh",
         ],
         clean_pythonpath=True,

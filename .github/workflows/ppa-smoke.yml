@@ -1,0 +1,51 @@
+name: PPA smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Launchpad PPA channel
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - staging
+      jammy-version:
+        description: Exact Debian version expected on Ubuntu 22.04
+        required: true
+        default: 0.15.2-3~jammy1
+        type: string
+      noble-version:
+        description: Exact Debian version expected on Ubuntu 24.04
+        required: true
+        default: 0.15.2-3~noble1
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.series }} stable install
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            series: jammy
+            expected-version: ${{ inputs.jammy-version }}
+          - runner: ubuntu-24.04
+            series: noble
+            expected-version: ${{ inputs.noble-version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install and inspect exact PPA package
+        env:
+          PPA_CHANNEL: ${{ inputs.channel }}
+          EXPECTED_VERSION: ${{ matrix.expected-version }}
+        run: sudo ./scripts/test-ppa-install.sh "$PPA_CHANNEL" "$EXPECTED_VERSION"
