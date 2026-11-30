@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 8 - coordenacao recuperavel apos reinicio
+**Status**: em andamento; sessao 11 - credenciais duraveis do relay concluida
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -211,6 +211,19 @@ continuam em uma camada posterior.
 shell, build de sdist/wheel e diff. Duas instancias SQLite concorrentes
 respeitaram quota um; reinicio, ack, retencao e deteccao de adulteracao foram
 validados somente em bancos temporarios privados.
+
+**Sessao 11 concluida**:
+`docs/planning/TASK-074-session-11-relay-device-credentials.md` adiciona o
+registro duravel de credenciais bearer aleatorias por dispositivo, sem
+armazenar tokens em texto claro. O adaptador HTTP continua desabilitado.
+
+**Evidencia da sessao 11 (2026-11-30)**: seis testes focados de credenciais e
+18 testes combinados de credenciais/relay passaram. O gate completo passou 482
+testes com 87% de cobertura, Ruff, mypy em 67 arquivos-fonte, sintaxe shell,
+build de sdist/wheel e diff. Emissao concorrente preservou uma unica credencial
+ativa; autenticacao, rotacao, revogacao, reinicio e adulteracao foram validados
+somente em bancos temporarios privados. Nenhum token de producao, listener ou
+recurso externo foi criado.
 
 ### Task 073 - Distribuicao APT e PPA
 

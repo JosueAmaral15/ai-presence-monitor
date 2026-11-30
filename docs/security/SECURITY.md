@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Relay device credentials, Phase 11
+
+- [x] Tokens contain 256 random bits under a versioned prefix.
+- [x] Persistent storage receives only a domain-separated token hash.
+- [x] Authentication failures do not distinguish malformed, unknown or revoked.
+- [x] One active credential per device is enforced transactionally.
+- [x] Rotation revokes the old token and inserts the replacement atomically.
+- [x] Revocation and authentication persist across process restart.
+- [x] Schema, partial-index predicate and private path are validated.
+- [ ] HTTP transport, TLS termination and request rate limits remain pending.
+
+### Residual risk
+
+A bearer token authorizes whoever possesses it as one relay device, so secure
+out-of-band provisioning and rotation remain operator responsibilities. Token
+hashes resist offline recovery only because tokens have high random entropy.
+An authenticated device can still attempt quota abuse or malformed ciphertext;
+the future HTTP boundary needs durable rate limits, bounded bodies, sanitized
+auditing and TLS before network exposure.
+
 ## Task 074 - Durable ciphertext relay repository, Phase 10
 
 - [x] The dedicated relay database and directory require private permissions.
@@ -109,7 +129,8 @@ future quarantine policy handles them without hiding the incident.
 - [x] Expired records are purged before normal service operations.
 - [x] Service-core fixtures prove the relay repository receives no chat text.
 - [x] A durable SQLite repository preserves ciphertext across restart.
-- [ ] A production adapter must provide TLS and high-entropy device credentials.
+- [x] High-entropy device credentials have durable issue/rotation/revocation.
+- [ ] A production adapter must provide authenticated HTTP and TLS.
 - [ ] Rate limits, audit redaction and hosted E2E remain gates.
 
 ### Residual risk

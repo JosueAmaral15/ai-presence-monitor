@@ -105,6 +105,15 @@ the signed envelope and verifies that its sender, recipient and record ID match
 the indexed columns. This adapter is durable storage only; no HTTP listener,
 device authentication, TLS endpoint or production path is configured.
 
+Session 11 adds the relay's device-credential registry as another dedicated
+private SQLite boundary. A versioned bearer token contains 256 random bits and
+is returned only at issue or rotation time. The registry stores a
+domain-separated SHA-256 hash, credential ID, opaque device ID, label and
+lifecycle timestamps. A partial unique index enforces one active credential
+per device; immediate transactions make issue, rotation and revocation atomic
+across processes. Credential authentication identifies a relay caller only and
+does not approve a peer, enable synchronization or authorize AI input.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.
