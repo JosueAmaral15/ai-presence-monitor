@@ -115,6 +115,20 @@ is never described as proof that Codex interpreted a message.
 
 ## Installation
 
+Ubuntu 22.04/24.04 and compatible Linux Mint releases can install the verified
+stable package from the project-maintained Launchpad PPA:
+
+```bash
+sudo add-apt-repository ppa:josueamaral15/ai-presence-monitor
+sudo apt update
+sudo apt install ai-presence-monitor
+ai-presence --version
+```
+
+The stable PPA is verified on Jammy and Noble and provides normal APT update
+discovery. It is maintained by this project and is not an official Ubuntu or
+Debian archive package. See the [Debian and PPA guide](docs/INSTALL-DEB.md).
+
 AI Presence Monitor 0.15.2 is prepared as a checksummed Linux release
 bundle. Verify the archive sidecar and extracted bundle before installation:
 
@@ -141,7 +155,8 @@ sudo apt install ./ai-presence-monitor_0.15.2-1_all.deb
 ```
 
 It does not create user configuration, enable services, install hooks or grant
-automation permissions. See the [Debian package guide](docs/INSTALL-DEB.md).
+automation permissions. The standalone package remains the Debian 12 and
+offline installation path.
 
 Install PySide6 into the dedicated environment from a trusted source when the
 optional desktop controls are needed:

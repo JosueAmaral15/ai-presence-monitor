@@ -97,6 +97,19 @@ O bundle tambem inclui um pacote `.deb` para Debian 12, Ubuntu 22.04/24.04 e
 Linux Mint compativel. Consulte [docs/INSTALL-DEB.md](docs/INSTALL-DEB.md) antes
 de instalar com APT.
 
+No Ubuntu 22.04/24.04 e Linux Mint com base compativel, o PPA estavel mantido
+pelo projeto permite atualizacoes normais pelo APT:
+
+```bash
+sudo add-apt-repository ppa:josueamaral15/ai-presence-monitor
+sudo apt update
+sudo apt install ai-presence-monitor
+ai-presence --version
+```
+
+Esse PPA foi validado em Jammy e Noble, mas nao faz parte dos repositorios
+oficiais do Ubuntu ou Debian.
+
 Para uma futura atualizacao no Linux, valide primeiro os dois wheels
 locais sem alterar a instalacao:
 

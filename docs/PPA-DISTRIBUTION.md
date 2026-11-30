@@ -201,6 +201,21 @@ Launchpad package copying where possible instead of rebuilding unrelated source.
 Update `INSTALL-DEB.md`, the root README files and release notes only after the
 stable PPA actually exists and its install commands have been verified.
 
+The verified stable PPA is:
+
+```bash
+sudo add-apt-repository ppa:josueamaral15/ai-presence-monitor
+sudo apt update
+sudo apt install ai-presence-monitor
+```
+
+Hosted run
+[`46407075583`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/46407075583)
+installed the exact `0.15.2-3~jammy1` and `0.15.2-3~noble1` revisions on clean
+Ubuntu 22.04 and 24.04 runners. It verified CLI version, fresh-user read-only
+diagnostics, absence of implicit `.env`, SQLite database and Codex hooks, and
+clean removal. The reusable manual workflow is `PPA smoke`.
+
 Do not describe the PPA as official Ubuntu or Debian archive inclusion. It is a
 project-maintained repository hosted by Launchpad.
 

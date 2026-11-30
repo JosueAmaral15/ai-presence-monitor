@@ -2,19 +2,36 @@
 
 ## Escopo
 
-O pacote `ai-presence-monitor_<versao>-1_all.deb` fornece a CLI e o codigo Python
-puro para Debian 12, Ubuntu 22.04, Ubuntu 24.04 e distribuicoes compativeis,
-incluindo Linux Mint 21/22. O instalador por wheel continua sendo a opcao
-oficial sem privilegios administrativos.
+O PPA estavel fornece a CLI e o codigo Python puro para Ubuntu 22.04, Ubuntu
+24.04 e distribuicoes com bases compativeis, incluindo Linux Mint 21/22. O
+pacote standalone `ai-presence-monitor_<versao>-1_all.deb` permanece disponivel
+para Debian 12, instalacao offline e verificacao direta do artefato. O
+instalador por wheel continua sendo a opcao sem privilegios administrativos.
 
 O pacote `.deb` nao cria configuracao no diretorio pessoal, nao inicializa banco,
 nao instala hooks, nao ativa servicos, nao habilita automacao e nao inicia a
 bandeja. Essas operacoes permanecem explicitas por usuario.
 
-O repositorio tambem contem metadata para construir um pacote-fonte Debian e
-preparar um PPA. Isso nao significa que um PPA publico ja exista. Consulte
-`PPA-DISTRIBUTION.md` para o fluxo de staging, assinatura, E2E de upgrade e
-rollback.
+O PPA e mantido pelo projeto no Launchpad; ele nao e um pacote oficial dos
+arquivos Ubuntu ou Debian. O fluxo de staging, assinatura, E2E de upgrade e
+rollback esta em `PPA-DISTRIBUTION.md`.
+
+## Instalacao pelo PPA estavel
+
+No Ubuntu 22.04/24.04 ou Linux Mint com base correspondente:
+
+```bash
+sudo add-apt-repository ppa:josueamaral15/ai-presence-monitor
+sudo apt update
+sudo apt install ai-presence-monitor
+apt-cache policy ai-presence-monitor
+ai-presence --version
+```
+
+As revisoes `0.15.2-3~jammy1` e `0.15.2-3~noble1` passaram instalacao,
+diagnostico read-only de usuario novo, verificacao de ausencia de estado
+privado implicito e remocao em runners Ubuntu limpos. Atualizacoes posteriores
+aparecem pelo fluxo normal de `apt update` e `apt upgrade`.
 
 ## Verificacao
 
@@ -30,7 +47,7 @@ python3 verify_deb.py \
 O verificador inspeciona metadados, caminhos, permissoes, commit de origem,
 dependencias e executa um smoke test isolado da CLI e do schema SQLite.
 
-## Instalacao
+## Instalacao do `.deb` standalone
 
 Use o gerenciador APT para resolver a versao suportada do Python:
 

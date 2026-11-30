@@ -227,7 +227,8 @@ for the stable PPA as source publications
 and
 [`18993235`](https://launchpad.net/~josueamaral15/+archive/ubuntu/ai-presence-monitor/+sourcepub/18993235).
 They remained `Pending` during the bounded observation period. Stable-PPA
-installation and `main` promotion remain blocked until publication completes.
+installation and documentation promotion remained blocked until publication
+completed.
 
 On 2026-11-30, the stable package list still reported both copies as
 `Pending`, although their copied binaries were built successfully. This is
@@ -244,3 +245,17 @@ Rollback for this verification phase is removal of the workflow and its
 documentation commit. It does not delete, recopy or mutate any Launchpad
 publication. Published package versions remain immutable and recovery still
 requires a higher Debian revision if the archive content is defective.
+
+## Stable Publication Record
+
+On 2026-11-30, the stable APT indexes exposed exact revisions
+`0.15.2-3~jammy1` and `0.15.2-3~noble1`. GitHub Actions run
+[`46407075583`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/46407075583)
+installed them from `ppa:josueamaral15/ai-presence-monitor` on clean Ubuntu
+22.04 and 24.04 runners. Both jobs verified the CLI version, expected
+fresh-user diagnostic statuses and sanitized JSON, absence of implicit
+configuration, database and Codex hooks, and clean package removal.
+
+This closes the stable-PPA publication and installation gate. The separate
+PyPI, Debian archive, COPR/RPM, AUR and Snap channels remain independent
+backlog work and are not implied by this result.

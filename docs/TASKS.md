@@ -5,8 +5,7 @@
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta
-**Status**: staging e upgrade APT validados; publicacao estavel aceita pelo
-Launchpad, mas ainda pendente no publisher externo
+**Status**: PPA de staging, upgrade APT e PPA estavel validados
 **Plano**: `docs/planning/TASK-073-apt-ppa-distribution.md`
 **Objetivo**: transformar o `.deb` standalone validado em pacote-fonte Debian
 reproduzivel e pronto para um PPA de staging, permitindo instalacao e upgrades
@@ -19,8 +18,8 @@ normais pelo APT em Ubuntu e Linux Mint compativel.
 - [x] Executar matriz de pacote-fonte em Debian 12 e Ubuntu 22.04/24.04.
 - [x] Documentar assinatura, upload, instalacao, upgrade e rollback no PPA.
 - [x] Executar E2E em PPA de staging somente apos configuracao e autorizacao.
-- [ ] Confirmar publicacao e instalacao do PPA estavel apos a copia autorizada.
-- [ ] Automatizar smoke E2E manual do PPA em runners Ubuntu 22.04/24.04.
+- [x] Confirmar publicacao e instalacao do PPA estavel apos a copia autorizada.
+- [x] Automatizar smoke E2E manual do PPA em runners Ubuntu 22.04/24.04.
 - [ ] Tratar PyPI, Debian oficial, COPR/RPM, AUR e Snap como canais posteriores
       independentes.
 
@@ -93,8 +92,17 @@ tempo excedeu a janela usual documentada pelo Launchpad. A rota desta estacao
 para `launchpad.net`, `api.launchpad.net` e `ppa.launchpadcontent.net` tambem
 passou a expirar, enquanto o status geral da Canonical permanecia operacional.
 A instalacao pelo PPA estavel e a promocao desta evidencia para `main`
-dependem da publicacao externa. Um smoke E2E manual no GitHub Actions sera
-adicionado para distinguir indisponibilidade da rota local de publicacao real.
+dependiam da publicacao externa. Um smoke E2E no GitHub Actions foi adicionado
+para distinguir indisponibilidade da rota local de publicacao real.
+
+**Publicacao estavel validada (2026-11-30)**: os indices APT do PPA estavel
+passaram a expor as revisoes exatas `0.15.2-3~jammy1` e
+`0.15.2-3~noble1`. O workflow hospedado `PPA smoke`
+[`46407075583`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/46407075583)
+instalou ambas em runners Ubuntu 22.04/24.04 limpos, confirmou versao da CLI,
+diagnostico read-only sem criar `.env`, banco ou hooks e removeu o pacote. As
+instrucoes estaveis foram liberadas como PPA mantido pelo projeto, sem alegar
+inclusao nos arquivos oficiais Ubuntu ou Debian.
 
 ### Task 072 - Gatilhos de inatividade para Prompt Rules
 

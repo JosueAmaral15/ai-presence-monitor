@@ -58,16 +58,22 @@ key or inject it into an untrusted pull-request workflow.
 
 ## Ubuntu PPA
 
-A Launchpad PPA requires a Launchpad account, an uploaded OpenPGP public key
-and a signed Debian source package. The current binary `.deb` is not sufficient
-for PPA publication. Before preparing a source package, review Debian source
-layout, build dependencies, reproducible build behavior and Launchpad policy.
+A project-maintained stable Launchpad PPA is available for Ubuntu 22.04 and
+24.04:
+
+```bash
+sudo add-apt-repository ppa:josueamaral15/ai-presence-monitor
+sudo apt update
+sudo apt install ai-presence-monitor
+```
 
 PPAs target Ubuntu releases. Linux Mint users can often consume the matching
 Ubuntu base repository, but that compatibility must be documented and tested.
-The source-package builder and staging workflow are documented in
-[PPA-DISTRIBUTION.md](PPA-DISTRIBUTION.md). No project PPA exists until the
-external upload and installed-package E2E have actually completed.
+The source-package builder, signing model, staging workflow and immutable
+version policy are documented in
+[PPA-DISTRIBUTION.md](PPA-DISTRIBUTION.md). Exact stable revisions for Jammy
+and Noble passed hosted installation and removal E2E. This remains a project
+PPA hosted by Launchpad, not official Ubuntu archive inclusion.
 
 ## Debian Official Archive
 
