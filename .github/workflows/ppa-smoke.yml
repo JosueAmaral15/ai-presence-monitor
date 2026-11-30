@@ -1,6 +1,12 @@
 name: PPA smoke
 
 on:
+  push:
+    branches:
+      - COM-*
+    paths:
+      - .github/workflows/ppa-smoke.yml
+      - scripts/test-ppa-install.sh
   workflow_dispatch:
     inputs:
       channel:
@@ -35,10 +41,10 @@ jobs:
         include:
           - runner: ubuntu-22.04
             series: jammy
-            expected-version: ${{ inputs.jammy-version }}
+            expected-version: ${{ inputs['jammy-version'] || '0.15.2-3~jammy1' }}
           - runner: ubuntu-24.04
             series: noble
-            expected-version: ${{ inputs.noble-version }}
+            expected-version: ${{ inputs['noble-version'] || '0.15.2-3~noble1' }}
 
     steps:
       - name: Checkout
@@ -46,6 +52,6 @@ jobs:
 
       - name: Install and inspect exact PPA package
         env:
-          PPA_CHANNEL: ${{ inputs.channel }}
+          PPA_CHANNEL: ${{ inputs.channel || 'stable' }}
           EXPECTED_VERSION: ${{ matrix.expected-version }}
         run: sudo ./scripts/test-ppa-install.sh "$PPA_CHANNEL" "$EXPECTED_VERSION"
