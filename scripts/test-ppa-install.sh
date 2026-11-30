@@ -55,7 +55,9 @@ installed="$(dpkg-query -W -f='${Version}' ai-presence-monitor)"
 test "$installed" = "$expected_version"
 
 upstream_version="${installed%%-*}"
-test "$(ai-presence --version)" = "ai-presence $upstream_version"
+cli_version="$(ai-presence --version)"
+printf 'Installed revision: %s; CLI: %s\n' "$installed" "$cli_version"
+test "$cli_version" = "ai-presence $upstream_version"
 
 test_root="$(mktemp -d)"
 test_home="$test_root/home"
@@ -76,10 +78,12 @@ run_as_fresh_user() {
 schema_status=0
 run_as_fresh_user ai-presence schema-status --json >"$test_root/schema.json" || \
     schema_status=$?
-test "$schema_status" -eq 1
 doctor_status=0
 run_as_fresh_user ai-presence doctor --json >"$test_root/doctor.json" || \
     doctor_status=$?
+printf 'Fresh diagnostic exits: schema=%s doctor=%s\n' \
+    "$schema_status" "$doctor_status"
+test "$schema_status" -eq 1
 test "$doctor_status" -eq 2
 
 python3 - "$test_root/schema.json" "$test_root/doctor.json" <<'PY'
@@ -93,6 +97,7 @@ assert schema["migration_status"] == "missing", schema
 assert schema["healthy"] is False, schema
 assert doctor["version"], doctor
 PY
+printf 'Fresh diagnostics are structured and read-only.\n'
 
 test ! -e "$config_home/ai-presence-monitor/.env"
 test ! -e "$config_home/ai-presence-monitor/presence.db"
