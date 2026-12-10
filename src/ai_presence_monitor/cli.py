@@ -53,6 +53,13 @@ from .continue_task import ContinueTaskError, execute_continue_task
 from .control import CONTROL_NAMES, ControlError, ControlStore
 from .diagnosis_engine import diagnose_worker
 from .diagnostic_notifications import notify_diagnostic_incident
+from .discord_backfill import (
+    MAX_BACKFILL_MESSAGES,
+    DiscordBackfillError,
+    discord_webhook_id,
+    project_discord_backfill,
+)
+from .discord_questions import DiscordQuestionError
 from .identity import WORKER_SCOPES, scoped_worker_id
 from .linux_evidence import (
     LinuxPowerObserver,
@@ -364,6 +371,54 @@ def _publish_agent_chat_message(args: argparse.Namespace, config: AppConfig) -> 
         f"conversation={result.conversation.conversation_id} "
         f"message={result.message.message_id} state={result.message.state} "
         f"discord={result.message.discord_state or 'disabled'}"
+    )
+    return 0
+
+
+def _backfill_discord_chat(args: argparse.Namespace, config: AppConfig) -> int:
+    worker_id, agent_name, session_id = _current_chat_identity(args, config)
+    if not session_id:
+        raise DiscordBackfillError("An exact target Codex session is required.")
+    if not 1 <= args.limit <= MAX_BACKFILL_MESSAGES:
+        raise DiscordBackfillError(
+            f"Discord backfill limit must be 1..{MAX_BACKFILL_MESSAGES}."
+        )
+    client = build_discord_client(config)
+    assert config.discord_question_webhook_url is not None
+    assert config.discord_question_channel_id is not None
+    webhook_id = discord_webhook_id(config.discord_question_webhook_url)
+    if args.dry_run:
+        print(
+            "[dry-run:discord-backfill] "
+            f"worker={worker_id} source_worker={args.source_worker} "
+            f"agent={agent_name} session={session_id} limit={args.limit}; "
+            "Discord and the local database were not accessed."
+        )
+        return 0
+    if not args.authorize_once:
+        raise DiscordBackfillError(
+            "A real Discord backfill requires --authorize-once."
+        )
+    try:
+        messages = client.fetch_recent_messages(limit=args.limit)
+    except DiscordQuestionError as exc:
+        raise DiscordBackfillError(str(exc)) from exc
+    result = project_discord_backfill(
+        PresenceStore(config.db_path),
+        messages=messages,
+        channel_id=config.discord_question_channel_id,
+        webhook_id=webhook_id,
+        allowed_user_ids=config.discord_allowed_user_ids,
+        source_worker_id=args.source_worker,
+        target_worker_id=worker_id,
+        agent_name=agent_name,
+        session_id=session_id,
+    )
+    print(
+        "discord-backfill: "
+        f"scanned={result.scanned} eligible={result.eligible} "
+        f"imported={result.imported} existing={result.existing} "
+        f"ignored={result.ignored} conversation={result.conversation_id or '-'}"
     )
     return 0
 
@@ -1867,6 +1922,24 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _publish_agent_chat_message(args, config)
     )
 
+    backfill_chat_parser = subparsers.add_parser(
+        "backfill-discord-chat",
+        help="Importa um conjunto limitado de mensagens marcadas do Discord.",
+    )
+    backfill_chat_parser.add_argument("--project", type=Path, required=True)
+    backfill_chat_parser.add_argument("--session", required=True)
+    backfill_chat_parser.add_argument("--ai")
+    backfill_chat_parser.add_argument(
+        "--source-worker",
+        required=True,
+        help="Worker exato presente nos marcadores Discord de origem.",
+    )
+    backfill_chat_parser.add_argument("--limit", type=int, default=100)
+    backfill_chat_parser.add_argument("--authorize-once", action="store_true")
+    backfill_chat_parser.set_defaults(
+        func=lambda args, config: _backfill_discord_chat(args, config)
+    )
+
     monitor_parser = subparsers.add_parser(
         "monitor", help="Monitora atrasos e envia alertas."
     )
@@ -3160,6 +3233,7 @@ def main(argv: list[str] | None = None) -> None:
         CodexAppServerError,
         AgentChatError,
         ControlError,
+        DiscordBackfillError,
         SyncConfigurationError,
         UnsupportedPlatformError,
         ValueError,

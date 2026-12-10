@@ -699,6 +699,24 @@ never become message text. History remains in the private local SQLite database
 until explicitly archived and can be exported as JSON with optional content
 redaction.
 
+An explicitly authorized recovery command can import at most 1,000 recent
+messages from the configured Discord question channel into one exact local
+conversation. It accepts only this monitor's strict webhook markers and
+allowlisted direct replies to marked questions; it is not a server or channel
+history importer:
+
+```bash
+ai-presence backfill-discord-chat \
+  --project "$PWD" \
+  --session EXACT_CODEX_SESSION \
+  --source-worker EXACT_SOURCE_WORKER \
+  --limit 100 \
+  --authorize-once
+```
+
+Run the same command with global `--dry-run` before the subcommand to validate
+scope and configuration without reading Discord or opening the local database.
+
 The optional system tray also provides persistent prompt rules. Select a
 project or agent profile and add one or more rules. Each rule stores its exact
 session, enabled state, trigger, delay, prompt, repetition interval and maximum

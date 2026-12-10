@@ -1437,6 +1437,21 @@ class PresenceStore:
             ).fetchone()
         return self._row_to_agent_message(row) if row else None
 
+    def get_agent_message_by_correlation(
+        self,
+        correlation_kind: str,
+        correlation_id: str,
+    ) -> AgentMessage | None:
+        with self.session() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM agent_messages
+                WHERE correlation_kind = ? AND correlation_id = ?
+                """,
+                (correlation_kind, correlation_id),
+            ).fetchone()
+        return self._row_to_agent_message(row) if row else None
+
     def list_agent_messages(
         self,
         *,

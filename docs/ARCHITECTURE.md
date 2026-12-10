@@ -579,6 +579,16 @@ question and its frozen exact-session destination. Webhook and bot messages are
 ignored by the input classifier, so transcript mirrors cannot feed themselves
 back into Codex.
 
+The bounded backfill adapter is a separate recovery path. The operator supplies
+an exact local project/session and the source worker marker. The adapter reads
+at most 1,000 recent messages, accepts only the configured channel and webhook,
+parses the monitor's exact immutable marker grammar and imports allowlisted
+human text only when it directly references a valid marked question in that
+same bounded result. Imported rows use Discord message IDs as idempotent
+correlations and remain `transport=discord`; they are never dispatched to
+Codex. Dry-run performs no network or database access, and every real run
+requires `--authorize-once`.
+
 ## Continue Integrado
 
 ```text

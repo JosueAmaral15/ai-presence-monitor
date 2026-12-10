@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 15 - pareamento operacional concluido
+**Status**: em andamento; sessao 16 - backfill limitado implementado
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -89,7 +89,10 @@ credenciais ou conversas alheias.
       minimos; adaptador HTTP duravel continua pendente.
 - [x] Implementar journal, engine e merge append-only com fila offline,
       idempotencia e recuperacao local apos reinicio.
-- [ ] Importar do Discord somente marcadores do monitor e respostas autorizadas.
+- [x] Implementar o adaptador limitado que aceita do Discord somente marcadores
+      do monitor e respostas autorizadas.
+- [ ] Executar um backfill real isolado com autorizacao explicita e conferir a
+      conversa local resultante sem entregar respostas recuperadas ao Codex.
 - [ ] Validar dois computadores reais, interrupcao, duplicata e dispositivo
       revogado.
 - [ ] Manter o relay incapaz de ler conteudo, sessao, prompt ou resposta.
@@ -273,6 +276,20 @@ um fluxo CLI com duas identidades temporarias, codigo incorreto sem confianca,
 aprovacao mutua, listagem sanitizada e revogacao local. O gate completo passou
 514 testes com 87% de cobertura, Ruff, mypy em 74 arquivos-fonte, sintaxe
 shell, build de sdist/wheel e diff. Nenhuma rede ou base operacional foi usada.
+
+**Sessao 16 concluida em codigo; E2E real pendente**:
+`docs/planning/TASK-074-session-16-bounded-discord-backfill.md` implementa uma
+recuperacao opt-in de ate 1.000 mensagens recentes. O parser aceita somente o
+canal, webhook, worker, agente e gramaticas exatas do monitor; respostas humanas
+precisam ser permitidas, diretas e posteriores a uma pergunta marcada. A
+execucao real exige `--authorize-once` e nunca despacha a resposta ao Codex.
+
+**Evidencia da sessao 16 (2026-12-10)**: 44 testes focados e seis subtestes
+passaram. O gate completo passou 521 testes com 87% de cobertura, Ruff, mypy em
+75 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. A matriz isolada
+passou os mesmos 521 testes em Python 3.10, 3.11 e 3.12 com as dependencias
+declaradas. Somente fixtures, bancos temporarios e clientes simulados foram
+usados; nenhuma leitura Discord ou escrita no banco operacional foi executada.
 
 ### Task 073 - Distribuicao APT e PPA
 

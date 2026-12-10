@@ -104,6 +104,29 @@ class DiscordQuestionClientTests(unittest.TestCase):
         self.assertEqual(request.headers["Authorization"], "Bot secret")
         self.assertIsNone(request.data)
 
+    def test_fetch_recent_messages_is_bounded_and_paginates_backwards(self) -> None:
+        pages = [
+            FakeResponse([{"id": str(item)} for item in range(250, 150, -1)]),
+            FakeResponse([{"id": str(item)} for item in range(150, 100, -1)]),
+        ]
+        with patch(
+            "ai_presence_monitor.discord_questions.urllib.request.urlopen",
+            side_effect=pages,
+        ) as urlopen:
+            messages = self.client.fetch_recent_messages(limit=150)
+
+        self.assertEqual(len(messages), 150)
+        self.assertEqual(messages[0]["id"], "101")
+        self.assertEqual(messages[-1]["id"], "250")
+        first_request = urlopen.call_args_list[0].args[0]
+        second_request = urlopen.call_args_list[1].args[0]
+        self.assertNotIn("before=", first_request.full_url)
+        self.assertIn("before=151", second_request.full_url)
+        self.assertIn("limit=50", second_request.full_url)
+
+        with self.assertRaisesRegex(DiscordQuestionError, "1 e 1000"):
+            self.client.fetch_recent_messages(limit=1001)
+
     def test_reply_guidance_mentions_only_allowed_author_and_explains_recovery(
         self,
     ) -> None:

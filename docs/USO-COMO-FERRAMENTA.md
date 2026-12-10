@@ -751,6 +751,37 @@ ai-presence archive-conversation --project "$PROJECT" --session SESSAO_EXATA \
 
 Arquivar nao exclui mensagens; apenas remove a conversa da listagem ativa.
 
+### Recuperar historico limitado do Discord
+
+`backfill-discord-chat` recupera mensagens explicitas do monitor para uma
+sessao local exata. Ele nao importa servidor, conta ou canal inteiro. O comando
+aceita no maximo 1.000 mensagens recentes e exige projeto atual, sessao Codex,
+agente e worker de origem dos marcadores:
+
+```bash
+ai-presence --dry-run backfill-discord-chat \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --source-worker WORKER_EXATO_DOS_MARCADORES \
+  --limit 100
+
+ai-presence backfill-discord-chat \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --source-worker WORKER_EXATO_DOS_MARCADORES \
+  --limit 100 \
+  --authorize-once
+```
+
+O dry-run valida configuracao e escopo sem acessar Discord ou SQLite. A
+execucao real le somente o canal configurado e aceita mensagens nao editadas
+do webhook exato com os marcadores gerados por `ask-user` ou
+`publish-agent-message`. Respostas humanas precisam vir de usuario permitido e
+referenciar diretamente uma pergunta marcada presente no lote limitado.
+Anexos, embeds, bots, webhooks desconhecidos, mensagens soltas e formatos
+ambiguos sao ignorados. A importacao e idempotente pelo ID da mensagem Discord
+e nunca entrega automaticamente uma resposta recuperada ao Codex.
+
 Antes de publicar uma versao, a janela real pode ser construida e validada sem
 manter a bandeja aberta:
 

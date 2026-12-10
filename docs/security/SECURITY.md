@@ -1,5 +1,27 @@
 # Security Checklist
 
+## Task 074 - Bounded Discord backfill, Phase 16
+
+- [x] A real backfill requires explicit one-invocation authorization.
+- [x] Project, exact target session and source worker marker are explicit.
+- [x] Reads are limited to 1,000 recent messages in the configured channel.
+- [x] Monitor records require the exact configured webhook ID and marker grammar.
+- [x] Human records require an allowlisted direct reply to a marked question.
+- [x] Edited content, attachments, embeds, bots and foreign webhooks are ignored.
+- [x] Discord message IDs provide immutable idempotent correlation.
+- [x] Imported replies are stored only and never dispatched automatically.
+- [ ] One explicitly authorized real bounded Discord read remains pending.
+
+### Residual risk
+
+Discord is not an authenticated archive of the original local database. A
+holder of the configured webhook credential can publish syntactically valid
+markers, and deleted channel history cannot be recovered. The explicit source
+worker and exact local session reduce accidental cross-session import but still
+depend on the operator selecting the intended scope. End-to-end encrypted
+device synchronization remains the canonical cross-device path; backfill is a
+bounded recovery aid.
+
 ## Task 074 - Operational mutual pairing, Phase 15
 
 - [x] Device identities are encrypted and initialized once without replacement.
