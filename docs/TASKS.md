@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 17 - CLI operacional concluida em codigo
+**Status**: em andamento; sessao 18 concluida em codigo, E2E fisico pendente
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -93,8 +93,9 @@ credenciais ou conversas alheias.
       do monitor e respostas autorizadas.
 - [x] Executar um backfill real isolado com autorizacao explicita e conferir a
       conversa local resultante sem entregar respostas recuperadas ao Codex.
-- [ ] Validar dois computadores reais, interrupcao, duplicata e dispositivo
-      revogado.
+- [ ] Validar dois dispositivos fisicos Linux-capable independentes,
+      interrupcao, duplicata e dispositivo revogado. Ubuntu-on-Termux vale para
+      transporte/criptografia, mas nao valida integracao desktop.
 - [ ] Manter o relay incapaz de ler conteudo, sessao, prompt ou resposta.
 
 **Limite da sessao 1**: o contrato criptografico e os testes locais nao
@@ -319,6 +320,28 @@ O E2E fisico depende desses artefatos, de um segundo Linux e de um relay TLS.
 Depois do commit funcional `da862a3`, o bundle canonico `0.15.2` foi construido
 em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
 diretorio temporario local e nao foi publicado nem instalado.
+
+**Sessao 18 concluida em codigo; E2E fisico pendente**:
+`docs/planning/TASK-074-session-18-termux-relay-readiness.md` reconhece
+Ubuntu-on-Termux como segundo dispositivo fisico Linux-capable apenas para os
+gates de identidade, pareamento, transporte criptografado, reinicio, duplicata
+e revogacao. A sessao adiciona preflight sanitizado, factory WSGI e
+administracao limitada das credenciais; listener, TLS e o E2E fisico continuam
+gates externos separados.
+
+**Evidencia da sessao 18 (2026-12-10)**: 14 testes focados passaram. O gate
+completo passou 543 testes com 87% de cobertura, Ruff, mypy em 79 arquivos de
+fonte, sintaxe shell, build de sdist/wheel e diff. O preflight real confirmou
+que o Python de desenvolvimento deste Linux Mint suporta sincronizacao; o
+runtime instalado 0.15.2 ainda reporta `cryptography_missing` e precisa receber
+o extra `sync` antes do E2E. Nenhuma identidade, peer, credencial de producao,
+listener, endpoint ou requisicao de rede foi criada.
+
+A matriz local passou os 543 testes no Python 3.10; o Python 3.11 do host nao
+possuia o extra opcional `cryptography`, mas uma venv isolada com as
+dependencias `dev` declaradas passou os mesmos 543 testes. O gate completo em
+Python 3.12 tambem passou. Portanto, a falha inicial da matriz foi classificada
+como dependencia ausente no interpretador do host, nao regressao do codigo.
 
 ### Task 073 - Distribuicao APT e PPA
 

@@ -55,6 +55,8 @@
 - [Sessao 15: CLI de pareamento operacional](planning/TASK-074-session-15-operational-pairing-cli.md)
 - [Sessao 16: backfill limitado do Discord](planning/TASK-074-session-16-bounded-discord-backfill.md)
 - [Sessao 17: CLI de sincronizacao operacional](planning/TASK-074-session-17-operational-sync-cli.md)
+- [Sessao 18: prontidao Termux e relay](planning/TASK-074-session-18-termux-relay-readiness.md)
+- [E2E criptografado com Ubuntu-on-Termux](TERMUX-SYNC-E2E.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)

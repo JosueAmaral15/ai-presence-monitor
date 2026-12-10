@@ -136,6 +136,16 @@ client's default five-megabyte bound under the default relay envelope policy.
 The client credential is held in process memory only; secure provisioning and
 runtime configuration remain a later phase.
 
+Session 18 adds the operational relay composition root without changing the
+relay protocol. One factory wires the three private SQLite stores into the WSGI
+application; a no-argument environment factory lets a production WSGI server
+load it from an explicit absolute state path. Separate administration commands
+initialize stores and issue or revoke credentials with per-invocation
+authorization. A new token is written only to an exclusive mode-`0600` file and
+is never printed. The device preflight classifies Ubuntu-on-Termux as suitable
+for bounded encrypted transport while explicitly excluding desktop, systemd,
+`.deb` and Codex GUI guarantees.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.

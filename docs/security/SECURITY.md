@@ -124,6 +124,13 @@ connection limits, bandwidth limits, monitoring, credential rotation or host
 isolation. No route should be exposed until those deployment controls and a
 real two-device E2E have passed.
 
+Session 18 provides a private-state application factory and explicitly
+authorized credential administration. Issued bearer credentials are written
+only to a new mode-`0600` file in a private directory and are never printed.
+This does not supply or validate a public listener, TLS terminator, firewall,
+host backup or certificate policy. Ubuntu-on-Termux state must remain in its
+private Linux home and never in Android shared storage.
+
 ## Task 074 - Relay device credentials, Phase 11
 
 - [x] Tokens contain 256 random bits under a versioned prefix.

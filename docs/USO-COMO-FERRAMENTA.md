@@ -212,6 +212,10 @@ confirmados; nao apague a identidade criptografada como limpeza normal.
 
 ### Enfileirar e sincronizar uma mensagem exata
 
+Para usar um telefone Android com Ubuntu-on-Termux como segundo dispositivo,
+siga primeiro `docs/TERMUX-SYNC-E2E.md`. Esse ambiente valida transporte e
+criptografia, mas nao substitui os gates de integracao desktop Linux.
+
 Depois do pareamento mutuo e do provisionamento de um relay TLS, selecione uma
 mensagem local pela sessao e pelo ID exibido pelo chat. Valide o escopo sem
 desbloquear identidade nem criar journal:

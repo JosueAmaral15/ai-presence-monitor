@@ -128,6 +128,7 @@ DISABLED_RUNTIME_SAFE_COMMANDS = frozenset(
         "schema-status",
         "status",
         "stop-alarm",
+        "sync-device-preflight",
         "uninstall-background-service",
         "uninstall-codex-hook",
         "uninstall-reply-observer-service",
@@ -2687,6 +2688,54 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _uninstall_background_service(args, config)
     )
 
+    sync_device_preflight_parser = subparsers.add_parser(
+        "sync-device-preflight",
+        help="Verifica suporte local para sincronizacao sem alterar estado.",
+    )
+    sync_device_preflight_parser.add_argument("--state-dir", type=Path)
+    sync_device_preflight_parser.add_argument("--json", action="store_true")
+    sync_device_preflight_parser.set_defaults(
+        func=lambda args, config: _sync_device_preflight(args, config)
+    )
+
+    init_relay_server_parser = subparsers.add_parser(
+        "init-sync-relay-server",
+        help="Inicializa bancos privados do relay; nao inicia listener ou TLS.",
+    )
+    init_relay_server_parser.add_argument("--relay-state-dir", type=Path, required=True)
+    init_relay_server_parser.add_argument("--authorize-once", action="store_true")
+    init_relay_server_parser.set_defaults(
+        func=lambda args, config: _init_sync_relay_server(args, config)
+    )
+
+    issue_relay_credential_parser = subparsers.add_parser(
+        "issue-sync-relay-credential",
+        help="Emite credencial do relay em novo arquivo privado.",
+    )
+    issue_relay_credential_parser.add_argument(
+        "--relay-state-dir", type=Path, required=True
+    )
+    issue_relay_credential_parser.add_argument("--device-id", required=True)
+    issue_relay_credential_parser.add_argument("--label", required=True)
+    issue_relay_credential_parser.add_argument("--output", type=Path, required=True)
+    issue_relay_credential_parser.add_argument("--authorize-once", action="store_true")
+    issue_relay_credential_parser.set_defaults(
+        func=lambda args, config: _issue_sync_relay_credential(args, config)
+    )
+
+    revoke_relay_credential_parser = subparsers.add_parser(
+        "revoke-sync-relay-credential",
+        help="Revoga uma credencial do relay preservando evidencia.",
+    )
+    revoke_relay_credential_parser.add_argument(
+        "--relay-state-dir", type=Path, required=True
+    )
+    revoke_relay_credential_parser.add_argument("--credential-id", required=True)
+    revoke_relay_credential_parser.add_argument("--authorize-once", action="store_true")
+    revoke_relay_credential_parser.set_defaults(
+        func=lambda args, config: _revoke_sync_relay_credential(args, config)
+    )
+
     configure_sync_relay_parser = subparsers.add_parser(
         "configure-sync-relay",
         help="Grava um perfil de relay criptografado sem expor segredos em argumentos.",
@@ -2922,6 +2971,138 @@ def _sync_relay_profile_path(args: argparse.Namespace) -> Path:
     if explicit is not None:
         return Path(explicit).expanduser()
     return user_config_dir() / "sync" / "relay-profile.json"
+
+
+def _sync_device_preflight(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_device_preflight import collect_sync_device_preflight
+
+    del config
+    report = collect_sync_device_preflight(state_dir=args.state_dir)
+    payload = report.sanitized()
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        for key, value in payload.items():
+            print(f"{key}={value}")
+    return 0 if report.one_shot_sync_supported else 1
+
+
+def _relay_server_preview(root: Path) -> dict[str, object]:
+    from .sync_relay_server import RelayServerPaths
+
+    paths = RelayServerPaths.for_root(root)
+    return {
+        **paths.sanitized(),
+        "initialized": all(
+            path.is_file()
+            for path in (paths.envelopes, paths.credentials, paths.rate_limits)
+        ),
+        "listener_started": False,
+        "tls_configured": False,
+    }
+
+
+def _init_sync_relay_server(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_server import initialize_relay_server
+
+    del config
+    if args.dry_run:
+        try:
+            payload = _relay_server_preview(args.relay_state_dir)
+        except RuntimeError as exc:
+            raise SyncConfigurationError(str(exc)) from exc
+        print(json.dumps(payload, sort_keys=True))
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Relay initialization requires --authorize-once.")
+    try:
+        paths = initialize_relay_server(args.relay_state_dir)
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                **paths.sanitized(),
+                "initialized": True,
+                "listener_started": False,
+                "tls_configured": False,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _issue_sync_relay_credential(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_admin import issue_relay_credential
+
+    del config
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "device_id": args.device_id,
+                    "output": str(args.output.expanduser().absolute()),
+                    "persisted": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Credential issuance requires --authorize-once.")
+    try:
+        issued = issue_relay_credential(
+            root=args.relay_state_dir,
+            device_id=args.device_id,
+            label=args.label,
+            output=args.output,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "credential_id": issued.credential.credential_id,
+                "device_id": issued.credential.device_id,
+                "output": str(args.output.expanduser().absolute()),
+                "persisted": True,
+                "credential_in_output": False,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _revoke_sync_relay_credential(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_admin import revoke_relay_credential
+
+    del config
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "credential_id": args.credential_id,
+                    "revoked": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Credential revocation requires --authorize-once.")
+    try:
+        credential_id = revoke_relay_credential(
+            root=args.relay_state_dir,
+            credential_id=args.credential_id,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(json.dumps({"credential_id": credential_id, "revoked": True}, sort_keys=True))
+    return 0
 
 
 def _configure_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
