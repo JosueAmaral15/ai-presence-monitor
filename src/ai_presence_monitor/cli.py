@@ -2817,6 +2817,39 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _revoke_sync_device(args, config)
     )
 
+    enqueue_sync_parser = subparsers.add_parser(
+        "enqueue-sync-message",
+        help="Criptografa uma mensagem exata para dispositivos confiaveis.",
+    )
+    enqueue_sync_parser.add_argument("--project", type=Path, required=True)
+    enqueue_sync_parser.add_argument("--session", required=True)
+    enqueue_sync_parser.add_argument("--ai")
+    enqueue_sync_parser.add_argument("--message-id", required=True)
+    enqueue_sync_parser.add_argument(
+        "--recipient-device",
+        action="append",
+        required=True,
+        dest="recipient_devices",
+    )
+    enqueue_sync_parser.add_argument("--authorize-once", action="store_true")
+    _add_sync_storage_args(enqueue_sync_parser)
+    enqueue_sync_parser.set_defaults(
+        func=lambda args, config: _enqueue_sync_message(args, config)
+    )
+
+    sync_once_parser = subparsers.add_parser(
+        "sync-once",
+        help="Executa um ciclo limitado de push, pull e merge criptografado.",
+    )
+    _add_sync_storage_args(sync_once_parser)
+    sync_once_parser.add_argument("--push-limit", type=int, default=100)
+    sync_once_parser.add_argument("--pull-limit", type=int, default=100)
+    sync_once_parser.add_argument("--merge-limit", type=int, default=100)
+    sync_once_parser.add_argument("--authorize-once", action="store_true")
+    sync_once_parser.set_defaults(
+        func=lambda args, config: _sync_once(args, config)
+    )
+
     status_parser = subparsers.add_parser("status", help="Mostra estado dos workers.")
     status_parser.set_defaults(func=lambda args, config: _show_status(config))
 
@@ -3217,6 +3250,131 @@ def _revoke_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
         )
     peer = TrustedPeerStore(_sync_runtime_paths(args).peers).revoke(args.device_id)
     print(json.dumps({"device_id": peer.identity.device_id, "revoked": True}))
+    return 0
+
+
+def _enqueue_sync_message(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+    from .sync_journal import SyncJournal
+    from .sync_operations import MAX_SYNC_RECIPIENTS, enqueue_chat_message
+
+    worker_id, agent_name, session_id = _current_chat_identity(args, config)
+    if not session_id:
+        raise SyncConfigurationError("An exact Codex session is required.")
+    if not 1 <= len(args.recipient_devices) <= MAX_SYNC_RECIPIENTS:
+        raise SyncConfigurationError(
+            f"Synchronization requires 1..{MAX_SYNC_RECIPIENTS} recipients."
+        )
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "worker_id": worker_id,
+                    "agent_name": agent_name,
+                    "session_id": session_id,
+                    "message_id": args.message_id,
+                    "recipient_count": len(args.recipient_devices),
+                    "queued": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Queueing a synchronized message requires --authorize-once."
+        )
+    paths = _sync_runtime_paths(args)
+    try:
+        identity = _load_sync_identity(args)
+        result = enqueue_chat_message(
+            PresenceStore(config.db_path),
+            SyncJournal(paths.journal),
+            identity=identity,
+            peers=TrustedPeerStore(paths.peers),
+            worker_id=worker_id,
+            agent_name=agent_name,
+            session_id=session_id,
+            message_id=args.message_id,
+            recipient_device_ids=args.recipient_devices,
+        )
+    except SyncConfigurationError:
+        raise
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "record_id": result.record_id,
+                "recipient_count": result.recipient_count,
+                "pending_count": result.pending_count,
+                "uploaded_count": result.uploaded_count,
+                "queued": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _sync_once(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_runtime import SyncRuntimeFactory
+
+    limits = (args.push_limit, args.pull_limit, args.merge_limit)
+    if any(isinstance(value, bool) or not 1 <= value <= 1_000 for value in limits):
+        raise SyncConfigurationError("Synchronization limits must be between 1 and 1000.")
+    paths = _sync_runtime_paths(args)
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "identity_present": paths.identity.is_file(),
+                    "peers_present": paths.peers.is_file(),
+                    "relay_profile_present": paths.relay_profile.is_file(),
+                    "journal_present": paths.journal.is_file(),
+                    "push_limit": args.push_limit,
+                    "pull_limit": args.pull_limit,
+                    "merge_limit": args.merge_limit,
+                    "network_accessed": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "A synchronization cycle requires --authorize-once."
+        )
+    identity_passphrase = getpass.getpass("Device identity passphrase: ")
+    relay_passphrase = getpass.getpass("Relay profile passphrase: ")
+    try:
+        service = SyncRuntimeFactory(paths).build(
+            chat_store=PresenceStore(config.db_path),
+            identity_passphrase=identity_passphrase,
+            relay_profile_passphrase=relay_passphrase,
+        )
+        result = service.run_once(
+            push_limit=args.push_limit,
+            pull_limit=args.pull_limit,
+            merge_limit=args.merge_limit,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "uploaded_count": len(result.push.uploaded),
+                "imported_count": len(result.pull.imported),
+                "acknowledged_count": result.pull.acknowledged_count,
+                "merged_count": len(result.merged),
+                "new_projection_count": sum(item.imported for item in result.merged),
+                "more_available": result.pull.next_cursor is not None,
+            },
+            sort_keys=True,
+        )
+    )
     return 0
 
 

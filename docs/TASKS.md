@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 16 - backfill limitado validado em E2E real
+**Status**: em andamento; sessao 17 - CLI operacional concluida em codigo
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -303,6 +303,19 @@ integro, conversa vinculada ao worker e sessao exatos e uma nova mensagem de
 agente com `transport=discord`, `state=received`, correlacao
 `discord_backfill`, `discord_state=received` e IDs externos presentes. O texto
 nao foi exibido e nenhuma resposta recuperada foi entregue ao Codex.
+
+**Sessao 17 em andamento**:
+`docs/planning/TASK-074-session-17-operational-sync-cli.md` expoe o enfileiramento
+de uma mensagem exata e um ciclo limitado de push/pull/merge. As operacoes reais
+exigirao autorizacao por invocacao e nao habilitarao servico em segundo plano.
+
+**Evidencia da sessao 17 (2026-12-10)**: 23 testes focados de operacoes, CLI,
+runtime, servico, pareamento e relay passaram; o subconjunto final de 15 testes
+passou depois dos ultimos ajustes. O gate completo passou 529 testes com 87% de
+cobertura, Ruff, mypy em 76 arquivos-fonte, sintaxe shell, build de sdist/wheel
+e diff. O dry-run no runtime real confirmou, sem rede ou escrita, que identidade,
+peers, perfil do relay e journal ainda nao foram provisionados neste computador.
+O E2E fisico depende desses artefatos, de um segundo Linux e de um relay TLS.
 
 ### Task 073 - Distribuicao APT e PPA
 

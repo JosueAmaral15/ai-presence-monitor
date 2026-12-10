@@ -54,6 +54,7 @@
 - [Sessao 14: provisionamento seguro do relay](planning/TASK-074-session-14-secure-relay-provisioning.md)
 - [Sessao 15: CLI de pareamento operacional](planning/TASK-074-session-15-operational-pairing-cli.md)
 - [Sessao 16: backfill limitado do Discord](planning/TASK-074-session-16-bounded-discord-backfill.md)
+- [Sessao 17: CLI de sincronizacao operacional](planning/TASK-074-session-17-operational-sync-cli.md)
 - [Avaliacao da skill para Agensi](planning/TASK-057-agensi-skill-assessment.md)
 - [Observer independente de recuperacao de cotas](planning/TASK-058-codex-quota-recovery-observer.md)
 - [E2E natural de Token Recovery](planning/TASK-065-natural-token-recovery-e2e.md)

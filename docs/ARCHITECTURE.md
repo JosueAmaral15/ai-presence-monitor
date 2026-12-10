@@ -589,6 +589,16 @@ correlations and remain `transport=discord`; they are never dispatched to
 Codex. Dry-run performs no network or database access, and every real run
 requires `--authorize-once`.
 
+The operational synchronization CLI is intentionally single-cycle. An exact
+local message is transformed into an immutable `SyncChatRecord`, encrypted once
+per explicitly selected active peer and persisted in the private outbox before
+network use. `sync-once` unlocks the local identity and relay profile, merges any
+durable inbox backlog, pushes pending envelopes, pulls a bounded page, records
+the inbox before acknowledgement and projects it idempotently into agent chat.
+Imported `sync_record` messages cannot be enqueued again, preventing forwarding
+loops. Both real commands require invocation-level authorization and no command
+enables background execution.
+
 ## Continue Integrado
 
 ```text

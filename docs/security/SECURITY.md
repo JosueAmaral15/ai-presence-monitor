@@ -1,5 +1,24 @@
 # Security Checklist
 
+## Task 074 - Operational synchronization CLI, Phase 17
+
+- [x] Queueing requires an exact project, session, message and active recipients.
+- [x] Real queue and network cycles require one-invocation authorization.
+- [x] Dry-run does not unlock secrets, create journal state or access the relay.
+- [x] Passphrases use non-echoing prompts and never enter arguments or output.
+- [x] Output contains counts and identifiers, not content or envelopes.
+- [x] Imported synchronization messages cannot be forwarded again.
+- [x] Queueing is idempotent per local message and recipient.
+- [x] No timer, daemon or automatic network access is enabled.
+- [ ] Real two-device interruption, duplicate and revocation E2E remains pending.
+
+### Residual risk
+
+The commands cannot prove that a remote endpoint is the intended physical
+computer; that assurance depends on mutual pairing-code comparison and correct
+TLS relay provisioning. A relay acknowledgement proves durable transfer only,
+not that a human or AI processed the synchronized message.
+
 ## Task 074 - Bounded Discord backfill, Phase 16
 
 - [x] A real backfill requires explicit one-invocation authorization.

@@ -141,9 +141,8 @@ ai-presence remove-sync-relay --authorize-once
 
 Remover o arquivo local nao revoga a credencial no relay. Em caso de perda do
 dispositivo ou suspeita de exposicao, revogue ou rotacione a credencial no
-servidor. Nesta fase, configurar o perfil nao inicia rede, timer ou sincronizacao
-automatica; o comando operacional e o pareamento humano permanecem desabilitados
-ate suas validacoes proprias.
+servidor. Configurar o perfil nao inicia rede, timer ou sincronizacao
+automatica; somente `sync-once --authorize-once` acessa o relay.
 
 ### Pareamento offline entre dois computadores
 
@@ -210,6 +209,47 @@ A revogacao local nao remove historico e nao revoga a credencial bearer daquele
 dispositivo no relay. Execute tambem a revogacao no servidor quando existir um
 relay operacional. Apague os artefatos de troca depois que ambos os lados forem
 confirmados; nao apague a identidade criptografada como limpeza normal.
+
+### Enfileirar e sincronizar uma mensagem exata
+
+Depois do pareamento mutuo e do provisionamento de um relay TLS, selecione uma
+mensagem local pela sessao e pelo ID exibido pelo chat. Valide o escopo sem
+desbloquear identidade nem criar journal:
+
+```bash
+ai-presence --dry-run enqueue-sync-message \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --message-id ID_LOCAL_DA_MENSAGEM \
+  --recipient-device ID_DO_DISPOSITIVO_REMOTO
+```
+
+O enfileiramento real exige autorizacao e solicita a senha da identidade sem
+eco. Ele cria um envelope separado para cada destinatario ativo e e idempotente
+para a mesma mensagem e dispositivo:
+
+```bash
+ai-presence enqueue-sync-message \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --message-id ID_LOCAL_DA_MENSAGEM \
+  --recipient-device ID_DO_DISPOSITIVO_REMOTO \
+  --authorize-once
+```
+
+Em seguida, valide a presenca dos arquivos locais sem rede e execute um unico
+ciclo limitado em cada computador:
+
+```bash
+ai-presence --dry-run sync-once
+ai-presence sync-once --authorize-once
+```
+
+`sync-once` solicita separadamente as senhas da identidade e do perfil do relay,
+faz push, pull e merge e mostra somente contagens. Ele nao instala timer ou
+servico. Mensagens recebidas por sincronizacao nao podem ser reenfileiradas, o
+que impede ciclos entre dispositivos. Uma confirmacao do relay comprova somente
+transferencia duravel, nao processamento pelo agente.
 
 ## Preparacao pelo Ser Humano
 

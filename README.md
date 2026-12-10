@@ -717,6 +717,26 @@ ai-presence backfill-discord-chat \
 Run the same command with global `--dry-run` before the subcommand to validate
 scope and configuration without reading Discord or opening the local database.
 
+Paired Linux devices can explicitly queue one exact local chat message and run
+one bounded encrypted synchronization cycle. Neither command enables a timer or
+background network access, and every state-changing or network invocation needs
+`--authorize-once`:
+
+```bash
+ai-presence --dry-run enqueue-sync-message \
+  --project "$PWD" --session EXACT_SESSION \
+  --message-id LOCAL_MESSAGE_ID --recipient-device REMOTE_DEVICE_ID
+ai-presence enqueue-sync-message \
+  --project "$PWD" --session EXACT_SESSION \
+  --message-id LOCAL_MESSAGE_ID --recipient-device REMOTE_DEVICE_ID \
+  --authorize-once
+ai-presence --dry-run sync-once
+ai-presence sync-once --authorize-once
+```
+
+Passphrases are requested through non-echoing prompts. Output contains counts
+and identifiers, never chat content, credentials, private keys or envelopes.
+
 The optional system tray also provides persistent prompt rules. Select a
 project or agent profile and add one or more rules. Each rule stores its exact
 session, enabled state, trigger, delay, prompt, repetition interval and maximum
