@@ -75,6 +75,15 @@ because correlation is idempotent.
 
 ## Completion boundary
 
-Fixture-backed implementation and quality gates complete this session. Task
-074 still requires one explicitly authorized real bounded Discord backfill and
+Fixture-backed implementation, quality gates and one explicitly authorized
+real bounded Discord backfill complete this session. Task 074 still requires
 the real two-device synchronization E2E before promotion.
+
+## Real E2E evidence - 2026-12-10
+
+The dry run resolved the exact current project, source worker, agent and Codex
+session without network or database access. The single authorized read scanned
+18 recent channel messages, imported one eligible monitor record and ignored
+17. A separate SQLite read-only inspection confirmed database integrity, exact
+conversation scope, Discord transport and correlation metadata, and received
+state without displaying content or dispatching any recovered input to Codex.

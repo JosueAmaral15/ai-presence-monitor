@@ -10,7 +10,8 @@
 - [x] Edited content, attachments, embeds, bots and foreign webhooks are ignored.
 - [x] Discord message IDs provide immutable idempotent correlation.
 - [x] Imported replies are stored only and never dispatched automatically.
-- [ ] One explicitly authorized real bounded Discord read remains pending.
+- [x] One explicitly authorized real bounded Discord read was inspected without
+      displaying content or dispatching recovered input to Codex.
 
 ### Residual risk
 

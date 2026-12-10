@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 16 - backfill limitado implementado
+**Status**: em andamento; sessao 16 - backfill limitado validado em E2E real
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -91,7 +91,7 @@ credenciais ou conversas alheias.
       idempotencia e recuperacao local apos reinicio.
 - [x] Implementar o adaptador limitado que aceita do Discord somente marcadores
       do monitor e respostas autorizadas.
-- [ ] Executar um backfill real isolado com autorizacao explicita e conferir a
+- [x] Executar um backfill real isolado com autorizacao explicita e conferir a
       conversa local resultante sem entregar respostas recuperadas ao Codex.
 - [ ] Validar dois computadores reais, interrupcao, duplicata e dispositivo
       revogado.
@@ -293,6 +293,16 @@ usados; nenhuma leitura Discord ou escrita no banco operacional foi executada.
 Depois do commit funcional `9b3e550`, o bundle canonico `0.15.2` foi construido
 em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
 diretorio temporario local e nao foi publicado nem instalado.
+
+**Evidencia E2E real da sessao 16 (2026-12-10)**: depois de autorizacao
+explicita, o dry-run confirmou projeto, worker de origem, agente e sessao Codex
+exata sem acessar Discord ou SQLite. A unica leitura autorizada examinou 18
+mensagens recentes: uma satisfez todas as fronteiras e foi importada; 17 foram
+ignoradas. A inspecao SQLite em modo somente leitura confirmou `quick_check`
+integro, conversa vinculada ao worker e sessao exatos e uma nova mensagem de
+agente com `transport=discord`, `state=received`, correlacao
+`discord_backfill`, `discord_state=received` e IDs externos presentes. O texto
+nao foi exibido e nenhuma resposta recuperada foi entregue ao Codex.
 
 ### Task 073 - Distribuicao APT e PPA
 
