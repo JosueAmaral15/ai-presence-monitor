@@ -68,7 +68,7 @@ perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
 ### Task 074 - Sincronizacao criptografada do chat entre dispositivos
 
 **Prioridade**: Critica
-**Status**: em andamento; sessao 14 - provisionamento seguro concluido
+**Status**: em andamento; sessao 15 - pareamento operacional concluido
 **Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
 **Plano da sessao**:
 `docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
@@ -261,6 +261,18 @@ Ruff, mypy em 73 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
 CLI base foi importado em subprocesso com `cryptography` bloqueado; somente
 caminhos temporarios e credenciais sinteticas foram usados, sem rede ou runtime
 operacional.
+
+**Sessao 15 concluida**:
+`docs/planning/TASK-074-session-15-operational-pairing-cli.md` expoe identidade,
+convite, aceite, comparacao humana, aprovacao mutua, recuperacao e revogacao
+local por uma CLI offline. Criar artefatos nao concede confianca, e nenhum
+transporte ou sincronizacao automatica sera habilitado nesta sessao.
+
+**Evidencia da sessao 15 (2026-12-10)**: 30 testes focados passaram, incluindo
+um fluxo CLI com duas identidades temporarias, codigo incorreto sem confianca,
+aprovacao mutua, listagem sanitizada e revogacao local. O gate completo passou
+514 testes com 87% de cobertura, Ruff, mypy em 74 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. Nenhuma rede ou base operacional foi usada.
 
 ### Task 073 - Distribuicao APT e PPA
 

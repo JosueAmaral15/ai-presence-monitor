@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterator, Protocol
 
 from .sync_crypto import DevicePrivateIdentity, DevicePublicIdentity
+from .sync_errors import SyncConfigurationError
 from .sync_identity import (
     PendingPairingCommit,
     TrustedPeer,
@@ -19,7 +20,7 @@ from .sync_pairing import (
 )
 
 
-class PairingCoordinatorError(RuntimeError):
+class PairingCoordinatorError(SyncConfigurationError):
     pass
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import hmac
 import json
 import math
 import os
@@ -12,6 +13,12 @@ import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .sync_crypto import DevicePrivateIdentity
+    from .sync_pairing import PairingAcceptance, PairingInvitation
+    from .sync_runtime import SyncRuntimePaths
 
 from . import __version__
 from .agent_chat import AgentChatError, publish_agent_message
@@ -1721,6 +1728,19 @@ def _add_identity_args(
         parser.add_argument("--message", help="Mensagem descritiva para o registro.")
 
 
+def _add_sync_storage_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--config-dir",
+        type=Path,
+        help="Raiz de configuracao avancada. Padrao: diretorio privado do usuario.",
+    )
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        help="Raiz de estado avancada. Padrao: diretorio privado do usuario.",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Monitor de presenca artificial com alertas Discord/Telegram."
@@ -2630,6 +2650,100 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _remove_sync_relay(args, config)
     )
 
+    init_sync_device_parser = subparsers.add_parser(
+        "init-sync-device",
+        help="Cria uma identidade criptografada para este dispositivo.",
+    )
+    _add_sync_storage_args(init_sync_device_parser)
+    init_sync_device_parser.set_defaults(
+        func=lambda args, config: _init_sync_device(args, config)
+    )
+
+    show_sync_device_parser = subparsers.add_parser(
+        "show-sync-device",
+        help="Mostra somente o ID publico da identidade local desbloqueada.",
+    )
+    _add_sync_storage_args(show_sync_device_parser)
+    show_sync_device_parser.add_argument("--json", action="store_true")
+    show_sync_device_parser.set_defaults(
+        func=lambda args, config: _show_sync_device(args, config)
+    )
+
+    pair_invite_parser = subparsers.add_parser(
+        "sync-pair-invite",
+        help="Cria um convite privado e temporario de pareamento.",
+    )
+    _add_sync_storage_args(pair_invite_parser)
+    pair_invite_parser.add_argument("--output", type=Path, required=True)
+    pair_invite_parser.add_argument("--ttl", type=int, default=600)
+    pair_invite_parser.add_argument("--replace", action="store_true")
+    pair_invite_parser.set_defaults(
+        func=lambda args, config: _sync_pair_invite(args, config)
+    )
+
+    pair_accept_parser = subparsers.add_parser(
+        "sync-pair-accept",
+        help="Cria um aceite privado sem ainda conceder confianca.",
+    )
+    _add_sync_storage_args(pair_accept_parser)
+    pair_accept_parser.add_argument("--invitation", type=Path, required=True)
+    pair_accept_parser.add_argument("--output", type=Path, required=True)
+    pair_accept_parser.add_argument("--replace", action="store_true")
+    pair_accept_parser.set_defaults(
+        func=lambda args, config: _sync_pair_accept(args, config)
+    )
+
+    for command, help_text, handler in (
+        (
+            "sync-pair-approve-receiver",
+            "No convidante, aprova o dispositivo que aceitou o convite.",
+            _sync_pair_approve_receiver,
+        ),
+        (
+            "sync-pair-approve-inviter",
+            "No recebedor, aprova o dispositivo que criou o convite.",
+            _sync_pair_approve_inviter,
+        ),
+    ):
+        approval_parser = subparsers.add_parser(command, help=help_text)
+        _add_sync_storage_args(approval_parser)
+        approval_parser.add_argument("--invitation", type=Path, required=True)
+        approval_parser.add_argument("--acceptance", type=Path, required=True)
+        approval_parser.add_argument("--name", required=True)
+        approval_parser.set_defaults(
+            func=lambda args, config, selected=handler: selected(args, config)
+        )
+
+    recover_pairing_parser = subparsers.add_parser(
+        "recover-sync-pairing",
+        help="Conclui idempotentemente um commit de pareamento interrompido.",
+    )
+    _add_sync_storage_args(recover_pairing_parser)
+    recover_pairing_parser.set_defaults(
+        func=lambda args, config: _recover_sync_pairing(args, config)
+    )
+
+    sync_devices_parser = subparsers.add_parser(
+        "sync-devices",
+        help="Lista dispositivos confiaveis sem mostrar chaves publicas.",
+    )
+    _add_sync_storage_args(sync_devices_parser)
+    sync_devices_parser.add_argument("--json", action="store_true")
+    sync_devices_parser.set_defaults(
+        func=lambda args, config: _list_sync_devices(args, config)
+    )
+
+    revoke_sync_device_parser = subparsers.add_parser(
+        "revoke-sync-device",
+        help="Revoga localmente um dispositivo; nao revoga credencial do relay.",
+    )
+    _add_sync_storage_args(revoke_sync_device_parser)
+    revoke_sync_device_parser.add_argument("--device-id", required=True)
+    revoke_sync_device_parser.add_argument("--authorize-once", action="store_true")
+    revoke_sync_device_parser.set_defaults(
+        func=lambda args, config: _revoke_sync_device(args, config)
+    )
+
     status_parser = subparsers.add_parser("status", help="Mostra estado dos workers.")
     status_parser.set_defaults(func=lambda args, config: _show_status(config))
 
@@ -2791,6 +2905,245 @@ def _remove_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
         )
     EncryptedRelayProfileStore(path).remove()
     print(json.dumps({"profile_path": str(path), "removed": True}, sort_keys=True))
+    return 0
+
+
+def _sync_runtime_paths(args: argparse.Namespace) -> SyncRuntimePaths:
+    from .sync_runtime import SyncRuntimePaths
+
+    return SyncRuntimePaths.for_user(
+        config_dir=getattr(args, "config_dir", None),
+        state_dir=getattr(args, "state_dir", None),
+    )
+
+
+def _load_sync_identity(args: argparse.Namespace) -> DevicePrivateIdentity:
+    from .sync_identity import EncryptedDeviceIdentityStore
+
+    passphrase = getpass.getpass("Device identity passphrase: ")
+    return EncryptedDeviceIdentityStore(_sync_runtime_paths(args).identity).load(
+        passphrase
+    )
+
+
+def _init_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import EncryptedDeviceIdentityStore
+
+    del config
+    paths = _sync_runtime_paths(args)
+    if args.dry_run:
+        print(json.dumps({"identity_path": str(paths.identity), "created": False}))
+        return 0
+    passphrase = getpass.getpass("New device identity passphrase: ")
+    confirmation = getpass.getpass("Confirm device identity passphrase: ")
+    if passphrase != confirmation:
+        raise SyncConfigurationError("Device identity passphrase confirmation differs.")
+    identity = EncryptedDeviceIdentityStore(paths.identity).create(passphrase)
+    print(
+        json.dumps(
+            {
+                "device_id": identity.device_id,
+                "identity_path": str(paths.identity),
+                "created": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _show_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    del config
+    paths = _sync_runtime_paths(args)
+    identity = _load_sync_identity(args)
+    payload = {"device_id": identity.device_id, "identity_path": str(paths.identity)}
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        print(f"device_id={identity.device_id}")
+        print(f"identity_path={paths.identity}")
+    return 0
+
+
+def _sync_pair_invite(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import create_pairing_invitation
+    from .sync_pairing_workflow import write_pairing_artifact
+
+    del config
+    if args.dry_run:
+        print(json.dumps({"output": str(args.output), "created": False}))
+        return 0
+    identity = _load_sync_identity(args)
+    invitation = create_pairing_invitation(identity, ttl_seconds=args.ttl)
+    write_pairing_artifact(
+        args.output,
+        invitation.to_json(),
+        replace_existing=bool(args.replace),
+    )
+    print(
+        json.dumps(
+            {
+                "pairing_id": invitation.pairing_id,
+                "inviter_device_id": invitation.inviter.device_id,
+                "expires_at_ms": invitation.expires_at_ms,
+                "output": str(args.output),
+                "created": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _sync_pair_accept(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import (
+        PairingInvitation,
+        create_pairing_acceptance,
+        pairing_safety_code,
+    )
+    from .sync_pairing_workflow import read_pairing_artifact, write_pairing_artifact
+
+    del config
+    invitation = PairingInvitation.from_json(read_pairing_artifact(args.invitation))
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, identity.public_identity())
+    if args.dry_run:
+        print(json.dumps({"output": str(args.output), "created": False}))
+        return 0
+    acceptance = create_pairing_acceptance(
+        invitation,
+        identity,
+        confirmed_safety_code=code,
+    )
+    write_pairing_artifact(
+        args.output,
+        acceptance.to_json(),
+        replace_existing=bool(args.replace),
+    )
+    print(f"safety_code={code}")
+    print(f"acceptance={args.output}")
+    print("trusted=false")
+    return 0
+
+
+def _load_pairing_artifacts(
+    args: argparse.Namespace,
+) -> tuple[PairingInvitation, PairingAcceptance]:
+    from .sync_pairing import PairingAcceptance, PairingInvitation
+    from .sync_pairing_workflow import read_pairing_artifact
+
+    invitation = PairingInvitation.from_json(read_pairing_artifact(args.invitation))
+    acceptance = PairingAcceptance.from_json(read_pairing_artifact(args.acceptance))
+    return invitation, acceptance
+
+
+def _confirm_pairing_code(expected: str) -> str:
+    print(f"safety_code={expected}")
+    supplied = input("Type the matching code shown on the other device: ").strip()
+    if not hmac.compare_digest(supplied, expected):
+        raise SyncConfigurationError("Pairing safety code confirmation differs.")
+    return supplied
+
+
+def _sync_pair_approve_receiver(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import pairing_safety_code
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    invitation, acceptance = _load_pairing_artifacts(args)
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, acceptance.receiver)
+    confirmed = _confirm_pairing_code(code)
+    if args.dry_run:
+        print("trusted=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).approve_receiver(
+        invitation,
+        acceptance,
+        local_inviter=identity,
+        confirmed_safety_code=confirmed,
+        display_name=args.name,
+    )
+    print(f"trusted_device_id={peer.identity.device_id}")
+    return 0
+
+
+def _sync_pair_approve_inviter(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import pairing_safety_code
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    invitation, acceptance = _load_pairing_artifacts(args)
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, acceptance.receiver)
+    confirmed = _confirm_pairing_code(code)
+    if args.dry_run:
+        print("trusted=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).approve_inviter(
+        invitation,
+        acceptance,
+        local_receiver=identity,
+        confirmed_safety_code=confirmed,
+        display_name=args.name,
+    )
+    print(f"trusted_device_id={peer.identity.device_id}")
+    return 0
+
+
+def _recover_sync_pairing(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    if args.dry_run:
+        print("recovered=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).recover_pending()
+    payload = {
+        "recovered": peer is not None,
+        "device_id": None if peer is None else peer.identity.device_id,
+    }
+    print(json.dumps(payload, sort_keys=True))
+    return 0
+
+
+def _list_sync_devices(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+
+    del config
+    peers = TrustedPeerStore(_sync_runtime_paths(args).peers).list_peers()
+    payload = [
+        {
+            "device_id": peer.identity.device_id,
+            "display_name": peer.display_name,
+            "approved_at_ms": peer.approved_at_ms,
+            "revoked_at_ms": peer.revoked_at_ms,
+            "active": peer.active,
+        }
+        for peer in peers
+    ]
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        for peer in payload:
+            state = "active" if peer["active"] else "revoked"
+            print(f"{peer['device_id']}\t{state}\t{peer['display_name']}")
+    return 0
+
+
+def _revoke_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+
+    del config
+    if args.dry_run:
+        print(json.dumps({"device_id": args.device_id, "revoked": False}))
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Revoking a synchronized device requires --authorize-once."
+        )
+    peer = TrustedPeerStore(_sync_runtime_paths(args).peers).revoke(args.device_id)
+    print(json.dumps({"device_id": peer.identity.device_id, "revoked": True}))
     return 0
 
 

@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Operational mutual pairing, Phase 15
+
+- [x] Device identities are encrypted and initialized once without replacement.
+- [x] Invitation and acceptance artifacts are bounded and mode `0600`.
+- [x] Artifact creation grants no trusted-peer state.
+- [x] Each device requires interactive matching-code confirmation before commit.
+- [x] Replay and interrupted commits use the existing durable coordinator.
+- [x] Peer listing omits public keys and revocation requires explicit intent.
+- [x] Pairing grants no automation, session-input or remote-control permission.
+- [ ] QR/device transport and real physical-device pairing remain pending.
+
+### Residual risk
+
+The invitation is a short-lived bearer artifact. A compromised transfer channel
+can copy it, although signatures, acceptance proof and the human-compared code
+prevent silent key substitution when the comparison is performed correctly.
+The CLI cannot prove that a user read the code from the other physical device;
+operators must use an independent visual or verbal comparison. Local revocation
+must be paired with relay credential revocation when a relay is operational.
+
 ## Task 074 - Secure relay provisioning, Phase 14
 
 - [x] The complete relay profile is encrypted with scrypt and AES-256-GCM.

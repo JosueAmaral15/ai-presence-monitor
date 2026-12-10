@@ -20,6 +20,7 @@ from .sync_crypto import (
     DevicePublicIdentity,
     InvalidSyncEnvelopeError,
 )
+from .sync_errors import SyncConfigurationError
 
 KEYSTORE_VERSION = 1
 PEER_REGISTRY_VERSION = 1
@@ -31,7 +32,7 @@ MAX_IDENTITY_FILE_BYTES = 64 * 1024
 MAX_PEER_REGISTRY_BYTES = 1024 * 1024
 
 
-class SyncIdentityError(RuntimeError):
+class SyncIdentityError(SyncConfigurationError):
     pass
 
 

@@ -145,6 +145,72 @@ servidor. Nesta fase, configurar o perfil nao inicia rede, timer ou sincronizaca
 automatica; o comando operacional e o pareamento humano permanecem desabilitados
 ate suas validacoes proprias.
 
+### Pareamento offline entre dois computadores
+
+O pareamento e uma operacao humana. Ele aprova somente chaves publicas para
+sincronizacao; nao habilita `task-automation`, entrada Codex, fallback GUI ou
+controle remoto. Em cada computador, inicialize uma identidade uma unica vez:
+
+```bash
+ai-presence init-sync-device
+ai-presence show-sync-device --json
+```
+
+No computador convidante, crie um convite com validade padrao de dez minutos:
+
+```bash
+ai-presence sync-pair-invite --output /caminho/privado/invitation.json
+```
+
+Transfira o arquivo por um canal controlado. O convite contem um segredo de uso
+unico. Depois da transferencia, confirme que somente o usuario pode le-lo:
+
+```bash
+chmod 600 /caminho/privado/invitation.json
+```
+
+No computador recebedor, crie o aceite. Este passo mostra o codigo, mas ainda
+nao concede confianca:
+
+```bash
+ai-presence sync-pair-accept \
+  --invitation /caminho/privado/invitation.json \
+  --output /caminho/privado/acceptance.json
+```
+
+Transfira o aceite de volta e mantenha ambos os artefatos em modo `0600`. Nos
+dois computadores, compare o codigo exibido por um canal humano independente e
+digite exatamente o mesmo valor quando solicitado:
+
+```bash
+# No computador que criou o convite:
+ai-presence sync-pair-approve-receiver \
+  --invitation /caminho/privado/invitation.json \
+  --acceptance /caminho/privado/acceptance.json \
+  --name "Notebook"
+
+# No computador que criou o aceite:
+ai-presence sync-pair-approve-inviter \
+  --invitation /caminho/privado/invitation.json \
+  --acceptance /caminho/privado/acceptance.json \
+  --name "Desktop"
+```
+
+Consulte o registro sanitizado com `ai-presence sync-devices --json`. Se um
+commit local for interrompido, execute `ai-presence recover-sync-pairing`; ele
+conclui somente a intencao duravel ja verificada. Para bloquear trafego futuro:
+
+```bash
+ai-presence revoke-sync-device \
+  --device-id ID_REMOTO_DE_32_HEXADECIMAIS \
+  --authorize-once
+```
+
+A revogacao local nao remove historico e nao revoga a credencial bearer daquele
+dispositivo no relay. Execute tambem a revogacao no servidor quando existir um
+relay operacional. Apague os artefatos de troca depois que ambos os lados forem
+confirmados; nao apague a identidade criptografada como limpeza normal.
+
 ## Preparacao pelo Ser Humano
 
 1. Instale o pacote em ambiente virtual dedicado.

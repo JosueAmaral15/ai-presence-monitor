@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import stat
 import tempfile
@@ -50,7 +51,14 @@ class EncryptedRelayProfileStoreTests(unittest.TestCase):
             self.store.load("incorrect passphrase")
 
         document = json.loads(self.path.read_text(encoding="utf-8"))
-        document["ciphertext"] = document["ciphertext"][:-1] + "A"
+        encoded = document["ciphertext"]
+        ciphertext = bytearray(
+            base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+        )
+        ciphertext[len(ciphertext) // 2] ^= 1
+        document["ciphertext"] = base64.urlsafe_b64encode(ciphertext).rstrip(
+            b"="
+        ).decode("ascii")
         self.path.write_text(json.dumps(document), encoding="utf-8")
         self.path.chmod(0o600)
         with self.assertRaises(RelayProfileAuthenticationError):

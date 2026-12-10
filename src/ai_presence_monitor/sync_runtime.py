@@ -22,6 +22,9 @@ class SyncRuntimeError(SyncConfigurationError):
 class SyncRuntimePaths:
     identity: Path
     peers: Path
+    pairing_replay: Path
+    pairing_pending: Path
+    pairing_lock: Path
     relay_profile: Path
     journal: Path
 
@@ -37,6 +40,9 @@ class SyncRuntimePaths:
         return cls(
             identity=config_root / "device-identity.json",
             peers=config_root / "trusted-peers.json",
+            pairing_replay=config_root / "pairing-replay.json",
+            pairing_pending=config_root / "pairing-pending.json",
+            pairing_lock=state_root / "pairing.lock",
             relay_profile=config_root / "relay-profile.json",
             journal=state_root / "journal.db",
         )

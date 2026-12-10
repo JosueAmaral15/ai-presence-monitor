@@ -15,6 +15,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from .sync_crypto import DevicePrivateIdentity, DevicePublicIdentity
+from .sync_errors import SyncConfigurationError
 
 PAIRING_VERSION = 1
 DEFAULT_PAIRING_TTL_SECONDS = 10 * 60
@@ -22,7 +23,7 @@ MAX_PAIRING_TTL_SECONDS = 60 * 60
 PAIRING_DOMAIN = b"ai-presence-monitor/pairing/v1"
 
 
-class PairingError(RuntimeError):
+class PairingError(SyncConfigurationError):
     pass
 
 
