@@ -316,6 +316,9 @@ cobertura, Ruff, mypy em 76 arquivos-fonte, sintaxe shell, build de sdist/wheel
 e diff. O dry-run no runtime real confirmou, sem rede ou escrita, que identidade,
 peers, perfil do relay e journal ainda nao foram provisionados neste computador.
 O E2E fisico depende desses artefatos, de um segundo Linux e de um relay TLS.
+Depois do commit funcional `da862a3`, o bundle canonico `0.15.2` foi construido
+em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
+diretorio temporario local e nao foi publicado nem instalado.
 
 ### Task 073 - Distribuicao APT e PPA
 

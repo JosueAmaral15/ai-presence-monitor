@@ -70,3 +70,7 @@ The complete quality gate passed 529 tests with 87% coverage, Ruff, mypy across
 runtime dry run performed no network or state mutation and reported that this
 computer has not yet provisioned its synchronization identity, peers, relay
 profile or journal.
+
+After functional commit `da862a3`, the canonical `0.15.2` release bundle was
+built from a clean tree and verified against the same commit. It remained in a
+temporary local directory and was not installed or published.
