@@ -1,5 +1,25 @@
 # Security Checklist
 
+## Task 074 - Secure relay provisioning, Phase 14
+
+- [x] The complete relay profile is encrypted with scrypt and AES-256-GCM.
+- [x] Credentials and passphrases are accepted only through non-echoing prompts.
+- [x] No secret is accepted in arguments, environment files or JSON output.
+- [x] Profile writes are atomic and private paths fail closed.
+- [x] Replacement and removal require explicit invocation-level intent.
+- [x] Runtime construction rejects a relay profile for another device identity.
+- [x] Building the runtime performs no network request or background activation.
+- [ ] OS credential-store integration and managed provisioning remain pending.
+
+### Residual risk
+
+The encrypted profile passphrase must be supplied to a future active process,
+which can hold the decrypted bearer credential in memory. A process running as
+the same OS user can delete the profile and may inspect process memory. Local
+removal cannot revoke the server-side credential, so lost-device response must
+rotate or revoke it at the relay. Automatic scheduling remains prohibited until
+unlock, lifecycle and real two-device behavior have separate validation.
+
 ## Task 074 - Bounded HTTPS relay client, Phase 13
 
 - [x] Base configuration accepts HTTPS origins only and rejects user info.

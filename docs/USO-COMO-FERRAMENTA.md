@@ -108,6 +108,43 @@ $AiPresence = "$env:LOCALAPPDATA\ai-presence-monitor\venv\Scripts\ai-presence.ex
 Use [CONFIGURANDO-ENV.md](CONFIGURANDO-ENV.md) para criar a configuracao. Nunca
 inclua `.env`, tokens, webhooks ou o banco em prompts, logs publicos ou commits.
 
+### Provisionamento local do relay criptografado
+
+A sincronizacao entre dispositivos usa o extra opcional `sync`. O perfil do
+relay nao pertence ao `.env`: origem, identidade local e credencial bearer sao
+criptografadas em `~/.config/ai-presence-monitor/sync/relay-profile.json`. A
+credencial e as senhas sao solicitadas sem eco pelo terminal e nunca devem ser
+passadas como argumentos, pois argumentos podem aparecer na lista de processos.
+
+Valide primeiro sem persistir ou solicitar segredos:
+
+```bash
+ai-presence --dry-run configure-sync-relay \
+  --origin https://relay.example.org \
+  --device-id ID_LOCAL_DE_32_HEXADECIMAIS
+```
+
+Depois que um relay administrado emitir uma credencial para a identidade local,
+execute o mesmo comando sem `--dry-run`. Para substituir conscientemente um
+perfil existente, acrescente `--replace`. A inspecao desbloqueia o arquivo, mas
+mostra apenas origem, ID local e a presenca da credencial:
+
+```bash
+ai-presence show-sync-relay --json
+```
+
+Remocao local exige autorizacao de uma invocacao:
+
+```bash
+ai-presence remove-sync-relay --authorize-once
+```
+
+Remover o arquivo local nao revoga a credencial no relay. Em caso de perda do
+dispositivo ou suspeita de exposicao, revogue ou rotacione a credencial no
+servidor. Nesta fase, configurar o perfil nao inicia rede, timer ou sincronizacao
+automatica; o comando operacional e o pareamento humano permanecem desabilitados
+ate suas validacoes proprias.
+
 ## Preparacao pelo Ser Humano
 
 1. Instale o pacote em ambiente virtual dedicado.

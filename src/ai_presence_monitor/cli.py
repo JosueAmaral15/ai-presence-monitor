@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import math
 import os
@@ -40,7 +41,7 @@ from .codex_input import (
     send_native_message,
 )
 from .codex_repository import CodexRepositoryError, inspect_codex_repository
-from .config import AppConfig, load_config
+from .config import AppConfig, load_config, user_config_dir
 from .continue_task import ContinueTaskError, execute_continue_task
 from .control import CONTROL_NAMES, ControlError, ControlStore
 from .diagnosis_engine import diagnose_worker
@@ -78,6 +79,7 @@ from .remote_questions import (
     retry_answer_dispatch,
 )
 from .store import SCHEMA_VERSION, PresenceStore, WorkerState, inspect_schema
+from .sync_errors import SyncConfigurationError
 from .systemd_service import (
     install_reply_observer_service,
     install_user_service,
@@ -2592,6 +2594,42 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _uninstall_background_service(args, config)
     )
 
+    configure_sync_relay_parser = subparsers.add_parser(
+        "configure-sync-relay",
+        help="Grava um perfil de relay criptografado sem expor segredos em argumentos.",
+    )
+    configure_sync_relay_parser.add_argument("--origin", required=True)
+    configure_sync_relay_parser.add_argument("--device-id", required=True)
+    configure_sync_relay_parser.add_argument("--profile-path", type=Path)
+    configure_sync_relay_parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Substitui explicitamente um perfil local existente.",
+    )
+    configure_sync_relay_parser.set_defaults(
+        func=lambda args, config: _configure_sync_relay(args, config)
+    )
+
+    show_sync_relay_parser = subparsers.add_parser(
+        "show-sync-relay",
+        help="Desbloqueia e mostra somente metadados sanitizados do relay.",
+    )
+    show_sync_relay_parser.add_argument("--profile-path", type=Path)
+    show_sync_relay_parser.add_argument("--json", action="store_true")
+    show_sync_relay_parser.set_defaults(
+        func=lambda args, config: _show_sync_relay(args, config)
+    )
+
+    remove_sync_relay_parser = subparsers.add_parser(
+        "remove-sync-relay",
+        help="Remove o perfil local; revogacao remota continua obrigatoria.",
+    )
+    remove_sync_relay_parser.add_argument("--profile-path", type=Path)
+    remove_sync_relay_parser.add_argument("--authorize-once", action="store_true")
+    remove_sync_relay_parser.set_defaults(
+        func=lambda args, config: _remove_sync_relay(args, config)
+    )
+
     status_parser = subparsers.add_parser("status", help="Mostra estado dos workers.")
     status_parser.set_defaults(func=lambda args, config: _show_status(config))
 
@@ -2659,6 +2697,103 @@ def _init_db(config: AppConfig) -> int:
     return 0
 
 
+def _sync_relay_profile_path(args: argparse.Namespace) -> Path:
+    explicit = getattr(args, "profile_path", None)
+    if explicit is not None:
+        return Path(explicit).expanduser()
+    return user_config_dir() / "sync" / "relay-profile.json"
+
+
+def _configure_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore, SyncRelayProfile
+
+    del config
+    path = _sync_relay_profile_path(args)
+    placeholder_token = "apm1_" + "A" * 43
+    preview = SyncRelayProfile(
+        origin=args.origin,
+        device_id=args.device_id,
+        token=placeholder_token,
+    )
+    if args.dry_run:
+        payload = {
+            **preview.sanitized(),
+            "credential_present": False,
+            "profile_path": str(path),
+            "replace_existing": bool(args.replace),
+            "persisted": False,
+        }
+        print(json.dumps(payload, sort_keys=True))
+        return 0
+
+    token = getpass.getpass("Relay bearer credential: ")
+    passphrase = getpass.getpass("Relay profile passphrase: ")
+    confirmation = getpass.getpass("Confirm relay profile passphrase: ")
+    if passphrase != confirmation:
+        raise SyncConfigurationError("Relay profile passphrase confirmation differs.")
+    profile = SyncRelayProfile(
+        origin=args.origin,
+        device_id=args.device_id,
+        token=token,
+    )
+    EncryptedRelayProfileStore(path).save(
+        profile,
+        passphrase,
+        replace_existing=bool(args.replace),
+    )
+    payload = {
+        **profile.sanitized(),
+        "profile_path": str(path),
+        "persisted": True,
+    }
+    print(json.dumps(payload, sort_keys=True))
+    return 0
+
+
+def _show_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore
+
+    del config
+    path = _sync_relay_profile_path(args)
+    passphrase = getpass.getpass("Relay profile passphrase: ")
+    profile = EncryptedRelayProfileStore(path).load(passphrase)
+    payload = {**profile.sanitized(), "profile_path": str(path)}
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        print(f"relay_profile={path}")
+        print(f"origin={profile.origin}")
+        print(f"device_id={profile.device_id}")
+        print("credential_present=true")
+    return 0
+
+
+def _remove_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore
+
+    del config
+    path = _sync_relay_profile_path(args)
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "profile_path": str(path),
+                    "removed": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Removing the relay profile requires --authorize-once."
+        )
+    EncryptedRelayProfileStore(path).remove()
+    print(json.dumps({"profile_path": str(path), "removed": True}, sort_keys=True))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -2672,6 +2807,7 @@ def main(argv: list[str] | None = None) -> None:
         CodexAppServerError,
         AgentChatError,
         ControlError,
+        SyncConfigurationError,
         UnsupportedPlatformError,
         ValueError,
         KeyboardInterrupt,
