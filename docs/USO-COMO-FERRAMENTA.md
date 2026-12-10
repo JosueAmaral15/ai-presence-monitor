@@ -108,6 +108,153 @@ $AiPresence = "$env:LOCALAPPDATA\ai-presence-monitor\venv\Scripts\ai-presence.ex
 Use [CONFIGURANDO-ENV.md](CONFIGURANDO-ENV.md) para criar a configuracao. Nunca
 inclua `.env`, tokens, webhooks ou o banco em prompts, logs publicos ou commits.
 
+### Provisionamento local do relay criptografado
+
+A sincronizacao entre dispositivos usa o extra opcional `sync`. O perfil do
+relay nao pertence ao `.env`: origem, identidade local e credencial bearer sao
+criptografadas em `~/.config/ai-presence-monitor/sync/relay-profile.json`. A
+credencial e as senhas sao solicitadas sem eco pelo terminal e nunca devem ser
+passadas como argumentos, pois argumentos podem aparecer na lista de processos.
+
+Valide primeiro sem persistir ou solicitar segredos:
+
+```bash
+ai-presence --dry-run configure-sync-relay \
+  --origin https://relay.example.org \
+  --device-id ID_LOCAL_DE_32_HEXADECIMAIS
+```
+
+Depois que um relay administrado emitir uma credencial para a identidade local,
+execute o mesmo comando sem `--dry-run`. Para substituir conscientemente um
+perfil existente, acrescente `--replace`. A inspecao desbloqueia o arquivo, mas
+mostra apenas origem, ID local e a presenca da credencial:
+
+```bash
+ai-presence show-sync-relay --json
+```
+
+Remocao local exige autorizacao de uma invocacao:
+
+```bash
+ai-presence remove-sync-relay --authorize-once
+```
+
+Remover o arquivo local nao revoga a credencial no relay. Em caso de perda do
+dispositivo ou suspeita de exposicao, revogue ou rotacione a credencial no
+servidor. Configurar o perfil nao inicia rede, timer ou sincronizacao
+automatica; somente `sync-once --authorize-once` acessa o relay.
+
+### Pareamento offline entre dois computadores
+
+O pareamento e uma operacao humana. Ele aprova somente chaves publicas para
+sincronizacao; nao habilita `task-automation`, entrada Codex, fallback GUI ou
+controle remoto. Em cada computador, inicialize uma identidade uma unica vez:
+
+```bash
+ai-presence init-sync-device
+ai-presence show-sync-device --json
+```
+
+No computador convidante, crie um convite com validade padrao de dez minutos:
+
+```bash
+ai-presence sync-pair-invite --output /caminho/privado/invitation.json
+```
+
+Transfira o arquivo por um canal controlado. O convite contem um segredo de uso
+unico. Depois da transferencia, confirme que somente o usuario pode le-lo:
+
+```bash
+chmod 600 /caminho/privado/invitation.json
+```
+
+No computador recebedor, crie o aceite. Este passo mostra o codigo, mas ainda
+nao concede confianca:
+
+```bash
+ai-presence sync-pair-accept \
+  --invitation /caminho/privado/invitation.json \
+  --output /caminho/privado/acceptance.json
+```
+
+Transfira o aceite de volta e mantenha ambos os artefatos em modo `0600`. Nos
+dois computadores, compare o codigo exibido por um canal humano independente e
+digite exatamente o mesmo valor quando solicitado:
+
+```bash
+# No computador que criou o convite:
+ai-presence sync-pair-approve-receiver \
+  --invitation /caminho/privado/invitation.json \
+  --acceptance /caminho/privado/acceptance.json \
+  --name "Notebook"
+
+# No computador que criou o aceite:
+ai-presence sync-pair-approve-inviter \
+  --invitation /caminho/privado/invitation.json \
+  --acceptance /caminho/privado/acceptance.json \
+  --name "Desktop"
+```
+
+Consulte o registro sanitizado com `ai-presence sync-devices --json`. Se um
+commit local for interrompido, execute `ai-presence recover-sync-pairing`; ele
+conclui somente a intencao duravel ja verificada. Para bloquear trafego futuro:
+
+```bash
+ai-presence revoke-sync-device \
+  --device-id ID_REMOTO_DE_32_HEXADECIMAIS \
+  --authorize-once
+```
+
+A revogacao local nao remove historico e nao revoga a credencial bearer daquele
+dispositivo no relay. Execute tambem a revogacao no servidor quando existir um
+relay operacional. Apague os artefatos de troca depois que ambos os lados forem
+confirmados; nao apague a identidade criptografada como limpeza normal.
+
+### Enfileirar e sincronizar uma mensagem exata
+
+Para usar um telefone Android com Ubuntu-on-Termux como segundo dispositivo,
+siga primeiro `docs/TERMUX-SYNC-E2E.md`. Esse ambiente valida transporte e
+criptografia, mas nao substitui os gates de integracao desktop Linux.
+
+Depois do pareamento mutuo e do provisionamento de um relay TLS, selecione uma
+mensagem local pela sessao e pelo ID exibido pelo chat. Valide o escopo sem
+desbloquear identidade nem criar journal:
+
+```bash
+ai-presence --dry-run enqueue-sync-message \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --message-id ID_LOCAL_DA_MENSAGEM \
+  --recipient-device ID_DO_DISPOSITIVO_REMOTO
+```
+
+O enfileiramento real exige autorizacao e solicita a senha da identidade sem
+eco. Ele cria um envelope separado para cada destinatario ativo e e idempotente
+para a mesma mensagem e dispositivo:
+
+```bash
+ai-presence enqueue-sync-message \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --message-id ID_LOCAL_DA_MENSAGEM \
+  --recipient-device ID_DO_DISPOSITIVO_REMOTO \
+  --authorize-once
+```
+
+Em seguida, valide a presenca dos arquivos locais sem rede e execute um unico
+ciclo limitado em cada computador:
+
+```bash
+ai-presence --dry-run sync-once
+ai-presence sync-once --authorize-once
+```
+
+`sync-once` solicita separadamente as senhas da identidade e do perfil do relay,
+faz push, pull e merge e mostra somente contagens. Ele nao instala timer ou
+servico. Mensagens recebidas por sincronizacao nao podem ser reenfileiradas, o
+que impede ciclos entre dispositivos. Uma confirmacao do relay comprova somente
+transferencia duravel, nao processamento pelo agente.
+
 ## Preparacao pelo Ser Humano
 
 1. Instale o pacote em ambiente virtual dedicado.
@@ -647,6 +794,37 @@ ai-presence archive-conversation --project "$PROJECT" --session SESSAO_EXATA \
 ```
 
 Arquivar nao exclui mensagens; apenas remove a conversa da listagem ativa.
+
+### Recuperar historico limitado do Discord
+
+`backfill-discord-chat` recupera mensagens explicitas do monitor para uma
+sessao local exata. Ele nao importa servidor, conta ou canal inteiro. O comando
+aceita no maximo 1.000 mensagens recentes e exige projeto atual, sessao Codex,
+agente e worker de origem dos marcadores:
+
+```bash
+ai-presence --dry-run backfill-discord-chat \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --source-worker WORKER_EXATO_DOS_MARCADORES \
+  --limit 100
+
+ai-presence backfill-discord-chat \
+  --project "$PWD" \
+  --session SESSAO_CODEX_EXATA \
+  --source-worker WORKER_EXATO_DOS_MARCADORES \
+  --limit 100 \
+  --authorize-once
+```
+
+O dry-run valida configuracao e escopo sem acessar Discord ou SQLite. A
+execucao real le somente o canal configurado e aceita mensagens nao editadas
+do webhook exato com os marcadores gerados por `ask-user` ou
+`publish-agent-message`. Respostas humanas precisam vir de usuario permitido e
+referenciar diretamente uma pergunta marcada presente no lote limitado.
+Anexos, embeds, bots, webhooks desconhecidos, mensagens soltas e formatos
+ambiguos sao ignorados. A importacao e idempotente pelo ID da mensagem Discord
+e nunca entrega automaticamente uma resposta recuperada ao Codex.
 
 Antes de publicar uma versao, a janela real pode ser construida e validada sem
 manter a bandeja aberta:

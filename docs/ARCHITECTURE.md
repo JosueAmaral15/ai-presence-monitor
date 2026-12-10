@@ -11,6 +11,141 @@ O AI Presence Monitor tem cinco blocos:
 - **Rule Engine**: protocolos e limiares em `protocols.py`, janela de expediente em `work_window.py` e avaliacao em `cli._check_once`.
 - **Notifiers**: Discord, Telegram e escalonamento vermelho.
 
+## Encrypted cross-device chat boundary
+
+Task 074 adds an opt-in synchronization boundary for the explicit agent chat.
+It does not synchronize the live SQLite file or the Codex repository. Each
+logical record is sealed separately for one approved recipient with an
+ephemeral X25519 agreement, HKDF-SHA256, ChaCha20-Poly1305 and an Ed25519 sender
+signature. Protocol version, sender, recipient, record identifier, timestamp
+and ephemeral key are authenticated associated data.
+
+The future relay receives ciphertext and minimum routing metadata only. Local
+authorization remains independent: decrypting a record does not authorize
+`codex queue`, continuation, GUI input or activity synchronization. Device key
+storage, pairing, revocation, relay and import ledgers are subsequent phases;
+the first phase has no network or database side effects.
+
+Session 02 persists the private device identity only in a dedicated
+passphrase-encrypted file. scrypt derives an AES-256-GCM key from the
+passphrase, and the cleartext header is authenticated. Creation is
+non-destructive and atomic; existing identities, symlinks and group/world
+readable files fail closed. Approved peer public keys live in a separate
+revocable registry. Neither file is SQLite data or application configuration,
+and neither is created until a future explicit setup command requests it.
+
+Session 03 defines the side-effect-free one-time pairing artifacts. Device A
+signs a short-lived invitation containing a random 256-bit bearer secret;
+Device B verifies it, compares a derived safety code through an independent
+channel and signs an HMAC-bound acceptance. The inviter verifies both the
+proof and Device B's signature before either side may persist trust. A private
+replay ledger can consume pairing identifiers, but the future setup
+coordinator must serialize peer approval and replay consumption. No pairing
+artifact grants synchronization or AI-input permission by itself.
+
+Session 04 projects each explicit chat message into one canonical immutable
+record. Its deterministic ID binds the origin device and local message ID;
+mutable delivery state is deliberately excluded. A dedicated mode-`0600`
+SQLite journal stores only recipient-specific encrypted envelopes and bounded
+transport metadata. Outbox rows are idempotent per record and recipient;
+inbox rows are idempotent per record and are decrypted only when an approved
+sender and the recipient key are available. The operational `presence.db` is
+neither migrated nor copied. Discord external IDs require a separate immutable
+provenance-event type because adding them later must not alter a base record.
+
+Session 05 adds a relay service port, not a network server. An outer adapter
+must authenticate a device before calling the service. The service binds
+uploads to that sender, scopes pulls and acknowledgements to the recipient,
+and enforces bounded envelope size, future-clock tolerance, atomic per-recipient
+quota, retention and cursor pagination. The repository port requires quota
+check plus insertion to be atomic. Its in-memory implementation is a
+deterministic reference for tests and is not durable production storage.
+
+Session 06 connects the local journal and relay through ports with at-least-once
+delivery. Outbound retry is safe because relay upload and local outbox evidence
+are idempotent. Inbound ordering is strict: verify and durably store the
+encrypted inbox row, then acknowledge the relay. If acknowledgement is
+uncertain, the next pull observes a local duplicate and retries only the ack.
+The engine returns newly decrypted immutable records to a future read-model
+merger; it still does not modify operational chat tables.
+
+Session 07 adds the explicit merge boundary. Schema 5 introduces
+`agent_sync_imports`, an additive provenance map from immutable record IDs to
+new local message rows. The merger reuses the local worker/agent/session
+conversation, inserts remote content with transport `sync` and state
+`received`, and never updates an existing message. Source correlation stays in
+the provenance row; the local correlation is `sync_record:<record_id>` for
+idempotency. A conflicting payload for the same record ID fails closed.
+
+Session 08 closes the restart gap between relay acknowledgement and local chat
+projection. Sync-journal schema 2 adds nullable `merged_at_ms` evidence. The
+application service first drains already-durable unmerged records, then runs
+bounded push and pull, and finally drains newly imported records. It marks a
+record merged only after the idempotent chat transaction succeeds. A crash or
+uncertain marker write can therefore repeat the merge without duplicating a
+message, while a relay failure cannot block recovery of an older local
+backlog. This coordinator remains an explicitly invoked application service;
+no timer, network server or background synchronization is enabled yet.
+
+Session 09 coordinates the local commit of an already verified pairing. A
+Linux advisory lock serializes mutations, and a private pending-intent file
+records only the pairing ID, role, verified public identity, display name and
+approval time. Peer approval is written before replay consumption. If either
+later write is uncertain, explicit recovery repeats the idempotent approval,
+repairs replay evidence and clears the intent. The coordinator rejects wrong
+local identities, self-pairing, completed replay, revoked identities and unsafe
+lock or state files. It does not transport pairing artifacts or enable sync.
+
+Session 10 implements the durable relay repository behind the existing port.
+A dedicated private SQLite database stores envelope JSON and minimum routing,
+sequence, retention and acknowledgement metadata. `BEGIN IMMEDIATE` encloses
+duplicate lookup, active-recipient quota and insertion, so independent relay
+processes cannot both exceed one recipient's limit. Every read reconstructs
+the signed envelope and verifies that its sender, recipient and record ID match
+the indexed columns. This adapter is durable storage only; no HTTP listener,
+device authentication, TLS endpoint or production path is configured.
+
+Session 11 adds the relay's device-credential registry as another dedicated
+private SQLite boundary. A versioned bearer token contains 256 random bits and
+is returned only at issue or rotation time. The registry stores a
+domain-separated SHA-256 hash, credential ID, opaque device ID, label and
+lifecycle timestamps. A partial unique index enforces one active credential
+per device; immediate transactions make issue, rotation and revocation atomic
+across processes. Credential authentication identifies a relay caller only and
+does not approve a peer, enable synchronization or authorize AI input.
+
+Session 12 adds a framework-neutral WSGI boundary around those ports. It
+accepts only HTTPS requests according to `wsgi.url_scheme`, authenticates one
+device bearer credential, charges a durable per-device and per-operation
+fixed-window limit, and delegates to the existing upload, pull and acknowledge
+service methods. The adapter ignores forwarded-protocol headers, bounds JSON
+bodies and query strings, rejects request bodies on pull/ack routes and emits
+sanitized JSON errors with `no-store`. Ciphertext, credential hashes and rate
+state remain in three separate private SQLite stores. This is an application
+boundary only: no listener, TLS certificate, HTTP client or process-manager
+configuration is enabled by the module.
+
+Session 13 implements the matching local HTTPS transport. It accepts one
+validated HTTPS origin, device ID and bearer token, uses the platform CA trust
+store, rejects redirects and sets explicit timeout/response bounds. Responses
+are converted back into the relay domain types only after exact schema checks.
+The transport does not retry: an interrupted upload is uncertain and remains
+in the existing encrypted outbox for a later idempotent sync cycle. Both HTTP
+ends enforce a ten-envelope page ceiling, keeping one response below the
+client's default five-megabyte bound under the default relay envelope policy.
+The client credential is held in process memory only; secure provisioning and
+runtime configuration remain a later phase.
+
+Session 18 adds the operational relay composition root without changing the
+relay protocol. One factory wires the three private SQLite stores into the WSGI
+application; a no-argument environment factory lets a production WSGI server
+load it from an explicit absolute state path. Separate administration commands
+initialize stores and issue or revoke credentials with per-invocation
+authorization. A new token is written only to an exclusive mode-`0600` file and
+is never printed. The device preflight classifies Ubuntu-on-Termux as suitable
+for bounded encrypted transport while explicitly excluding desktop, systemd,
+`.deb` and Codex GUI guarantees.
+
 ## Observer Architecture
 
 Observers nao decidem alertas. Eles apenas registram evidencias de atividade.
@@ -453,6 +588,26 @@ channel, an allowed human author, a direct reference to an unexpired pending
 question and its frozen exact-session destination. Webhook and bot messages are
 ignored by the input classifier, so transcript mirrors cannot feed themselves
 back into Codex.
+
+The bounded backfill adapter is a separate recovery path. The operator supplies
+an exact local project/session and the source worker marker. The adapter reads
+at most 1,000 recent messages, accepts only the configured channel and webhook,
+parses the monitor's exact immutable marker grammar and imports allowlisted
+human text only when it directly references a valid marked question in that
+same bounded result. Imported rows use Discord message IDs as idempotent
+correlations and remain `transport=discord`; they are never dispatched to
+Codex. Dry-run performs no network or database access, and every real run
+requires `--authorize-once`.
+
+The operational synchronization CLI is intentionally single-cycle. An exact
+local message is transformed into an immutable `SyncChatRecord`, encrypted once
+per explicitly selected active peer and persisted in the private outbox before
+network use. `sync-once` unlocks the local identity and relay profile, merges any
+durable inbox backlog, pushes pending envelopes, pulls a bounded page, records
+the inbox before acknowledgement and projects it idempotently into agent chat.
+Imported `sync_record` messages cannot be enqueued again, preventing forwarding
+loops. Both real commands require invocation-level authorization and no command
+enables background execution.
 
 ## Continue Integrado
 

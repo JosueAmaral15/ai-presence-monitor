@@ -699,6 +699,44 @@ never become message text. History remains in the private local SQLite database
 until explicitly archived and can be exported as JSON with optional content
 redaction.
 
+An explicitly authorized recovery command can import at most 1,000 recent
+messages from the configured Discord question channel into one exact local
+conversation. It accepts only this monitor's strict webhook markers and
+allowlisted direct replies to marked questions; it is not a server or channel
+history importer:
+
+```bash
+ai-presence backfill-discord-chat \
+  --project "$PWD" \
+  --session EXACT_CODEX_SESSION \
+  --source-worker EXACT_SOURCE_WORKER \
+  --limit 100 \
+  --authorize-once
+```
+
+Run the same command with global `--dry-run` before the subcommand to validate
+scope and configuration without reading Discord or opening the local database.
+
+Paired Linux devices can explicitly queue one exact local chat message and run
+one bounded encrypted synchronization cycle. Neither command enables a timer or
+background network access, and every state-changing or network invocation needs
+`--authorize-once`:
+
+```bash
+ai-presence --dry-run enqueue-sync-message \
+  --project "$PWD" --session EXACT_SESSION \
+  --message-id LOCAL_MESSAGE_ID --recipient-device REMOTE_DEVICE_ID
+ai-presence enqueue-sync-message \
+  --project "$PWD" --session EXACT_SESSION \
+  --message-id LOCAL_MESSAGE_ID --recipient-device REMOTE_DEVICE_ID \
+  --authorize-once
+ai-presence --dry-run sync-once
+ai-presence sync-once --authorize-once
+```
+
+Passphrases are requested through non-echoing prompts. Output contains counts
+and identifiers, never chat content, credentials, private keys or envelopes.
+
 The optional system tray also provides persistent prompt rules. Select a
 project or agent profile and add one or more rules. Each rule stores its exact
 session, enabled state, trigger, delay, prompt, repetition interval and maximum

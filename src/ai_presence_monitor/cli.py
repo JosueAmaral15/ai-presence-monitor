@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import getpass
+import hmac
 import json
 import math
 import os
@@ -11,6 +13,12 @@ import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .sync_crypto import DevicePrivateIdentity
+    from .sync_pairing import PairingAcceptance, PairingInvitation
+    from .sync_runtime import SyncRuntimePaths
 
 from . import __version__
 from .agent_chat import AgentChatError, publish_agent_message
@@ -40,11 +48,18 @@ from .codex_input import (
     send_native_message,
 )
 from .codex_repository import CodexRepositoryError, inspect_codex_repository
-from .config import AppConfig, load_config
+from .config import AppConfig, load_config, user_config_dir
 from .continue_task import ContinueTaskError, execute_continue_task
 from .control import CONTROL_NAMES, ControlError, ControlStore
 from .diagnosis_engine import diagnose_worker
 from .diagnostic_notifications import notify_diagnostic_incident
+from .discord_backfill import (
+    MAX_BACKFILL_MESSAGES,
+    DiscordBackfillError,
+    discord_webhook_id,
+    project_discord_backfill,
+)
+from .discord_questions import DiscordQuestionError
 from .identity import WORKER_SCOPES, scoped_worker_id
 from .linux_evidence import (
     LinuxPowerObserver,
@@ -78,6 +93,7 @@ from .remote_questions import (
     retry_answer_dispatch,
 )
 from .store import SCHEMA_VERSION, PresenceStore, WorkerState, inspect_schema
+from .sync_errors import SyncConfigurationError
 from .systemd_service import (
     install_reply_observer_service,
     install_user_service,
@@ -112,6 +128,7 @@ DISABLED_RUNTIME_SAFE_COMMANDS = frozenset(
         "schema-status",
         "status",
         "stop-alarm",
+        "sync-device-preflight",
         "uninstall-background-service",
         "uninstall-codex-hook",
         "uninstall-reply-observer-service",
@@ -355,6 +372,54 @@ def _publish_agent_chat_message(args: argparse.Namespace, config: AppConfig) -> 
         f"conversation={result.conversation.conversation_id} "
         f"message={result.message.message_id} state={result.message.state} "
         f"discord={result.message.discord_state or 'disabled'}"
+    )
+    return 0
+
+
+def _backfill_discord_chat(args: argparse.Namespace, config: AppConfig) -> int:
+    worker_id, agent_name, session_id = _current_chat_identity(args, config)
+    if not session_id:
+        raise DiscordBackfillError("An exact target Codex session is required.")
+    if not 1 <= args.limit <= MAX_BACKFILL_MESSAGES:
+        raise DiscordBackfillError(
+            f"Discord backfill limit must be 1..{MAX_BACKFILL_MESSAGES}."
+        )
+    client = build_discord_client(config)
+    assert config.discord_question_webhook_url is not None
+    assert config.discord_question_channel_id is not None
+    webhook_id = discord_webhook_id(config.discord_question_webhook_url)
+    if args.dry_run:
+        print(
+            "[dry-run:discord-backfill] "
+            f"worker={worker_id} source_worker={args.source_worker} "
+            f"agent={agent_name} session={session_id} limit={args.limit}; "
+            "Discord and the local database were not accessed."
+        )
+        return 0
+    if not args.authorize_once:
+        raise DiscordBackfillError(
+            "A real Discord backfill requires --authorize-once."
+        )
+    try:
+        messages = client.fetch_recent_messages(limit=args.limit)
+    except DiscordQuestionError as exc:
+        raise DiscordBackfillError(str(exc)) from exc
+    result = project_discord_backfill(
+        PresenceStore(config.db_path),
+        messages=messages,
+        channel_id=config.discord_question_channel_id,
+        webhook_id=webhook_id,
+        allowed_user_ids=config.discord_allowed_user_ids,
+        source_worker_id=args.source_worker,
+        target_worker_id=worker_id,
+        agent_name=agent_name,
+        session_id=session_id,
+    )
+    print(
+        "discord-backfill: "
+        f"scanned={result.scanned} eligible={result.eligible} "
+        f"imported={result.imported} existing={result.existing} "
+        f"ignored={result.ignored} conversation={result.conversation_id or '-'}"
     )
     return 0
 
@@ -1719,6 +1784,19 @@ def _add_identity_args(
         parser.add_argument("--message", help="Mensagem descritiva para o registro.")
 
 
+def _add_sync_storage_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--config-dir",
+        type=Path,
+        help="Raiz de configuracao avancada. Padrao: diretorio privado do usuario.",
+    )
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        help="Raiz de estado avancada. Padrao: diretorio privado do usuario.",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Monitor de presenca artificial com alertas Discord/Telegram."
@@ -1843,6 +1921,24 @@ def build_parser() -> argparse.ArgumentParser:
     publish_chat_parser.add_argument("--text", required=True)
     publish_chat_parser.set_defaults(
         func=lambda args, config: _publish_agent_chat_message(args, config)
+    )
+
+    backfill_chat_parser = subparsers.add_parser(
+        "backfill-discord-chat",
+        help="Importa um conjunto limitado de mensagens marcadas do Discord.",
+    )
+    backfill_chat_parser.add_argument("--project", type=Path, required=True)
+    backfill_chat_parser.add_argument("--session", required=True)
+    backfill_chat_parser.add_argument("--ai")
+    backfill_chat_parser.add_argument(
+        "--source-worker",
+        required=True,
+        help="Worker exato presente nos marcadores Discord de origem.",
+    )
+    backfill_chat_parser.add_argument("--limit", type=int, default=100)
+    backfill_chat_parser.add_argument("--authorize-once", action="store_true")
+    backfill_chat_parser.set_defaults(
+        func=lambda args, config: _backfill_discord_chat(args, config)
     )
 
     monitor_parser = subparsers.add_parser(
@@ -2592,6 +2688,217 @@ def build_parser() -> argparse.ArgumentParser:
         func=lambda args, config: _uninstall_background_service(args, config)
     )
 
+    sync_device_preflight_parser = subparsers.add_parser(
+        "sync-device-preflight",
+        help="Verifica suporte local para sincronizacao sem alterar estado.",
+    )
+    sync_device_preflight_parser.add_argument("--state-dir", type=Path)
+    sync_device_preflight_parser.add_argument("--json", action="store_true")
+    sync_device_preflight_parser.set_defaults(
+        func=lambda args, config: _sync_device_preflight(args, config)
+    )
+
+    init_relay_server_parser = subparsers.add_parser(
+        "init-sync-relay-server",
+        help="Inicializa bancos privados do relay; nao inicia listener ou TLS.",
+    )
+    init_relay_server_parser.add_argument("--relay-state-dir", type=Path, required=True)
+    init_relay_server_parser.add_argument("--authorize-once", action="store_true")
+    init_relay_server_parser.set_defaults(
+        func=lambda args, config: _init_sync_relay_server(args, config)
+    )
+
+    issue_relay_credential_parser = subparsers.add_parser(
+        "issue-sync-relay-credential",
+        help="Emite credencial do relay em novo arquivo privado.",
+    )
+    issue_relay_credential_parser.add_argument(
+        "--relay-state-dir", type=Path, required=True
+    )
+    issue_relay_credential_parser.add_argument("--device-id", required=True)
+    issue_relay_credential_parser.add_argument("--label", required=True)
+    issue_relay_credential_parser.add_argument("--output", type=Path, required=True)
+    issue_relay_credential_parser.add_argument("--authorize-once", action="store_true")
+    issue_relay_credential_parser.set_defaults(
+        func=lambda args, config: _issue_sync_relay_credential(args, config)
+    )
+
+    revoke_relay_credential_parser = subparsers.add_parser(
+        "revoke-sync-relay-credential",
+        help="Revoga uma credencial do relay preservando evidencia.",
+    )
+    revoke_relay_credential_parser.add_argument(
+        "--relay-state-dir", type=Path, required=True
+    )
+    revoke_relay_credential_parser.add_argument("--credential-id", required=True)
+    revoke_relay_credential_parser.add_argument("--authorize-once", action="store_true")
+    revoke_relay_credential_parser.set_defaults(
+        func=lambda args, config: _revoke_sync_relay_credential(args, config)
+    )
+
+    configure_sync_relay_parser = subparsers.add_parser(
+        "configure-sync-relay",
+        help="Grava um perfil de relay criptografado sem expor segredos em argumentos.",
+    )
+    configure_sync_relay_parser.add_argument("--origin", required=True)
+    configure_sync_relay_parser.add_argument("--device-id", required=True)
+    configure_sync_relay_parser.add_argument("--profile-path", type=Path)
+    configure_sync_relay_parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Substitui explicitamente um perfil local existente.",
+    )
+    configure_sync_relay_parser.set_defaults(
+        func=lambda args, config: _configure_sync_relay(args, config)
+    )
+
+    show_sync_relay_parser = subparsers.add_parser(
+        "show-sync-relay",
+        help="Desbloqueia e mostra somente metadados sanitizados do relay.",
+    )
+    show_sync_relay_parser.add_argument("--profile-path", type=Path)
+    show_sync_relay_parser.add_argument("--json", action="store_true")
+    show_sync_relay_parser.set_defaults(
+        func=lambda args, config: _show_sync_relay(args, config)
+    )
+
+    remove_sync_relay_parser = subparsers.add_parser(
+        "remove-sync-relay",
+        help="Remove o perfil local; revogacao remota continua obrigatoria.",
+    )
+    remove_sync_relay_parser.add_argument("--profile-path", type=Path)
+    remove_sync_relay_parser.add_argument("--authorize-once", action="store_true")
+    remove_sync_relay_parser.set_defaults(
+        func=lambda args, config: _remove_sync_relay(args, config)
+    )
+
+    init_sync_device_parser = subparsers.add_parser(
+        "init-sync-device",
+        help="Cria uma identidade criptografada para este dispositivo.",
+    )
+    _add_sync_storage_args(init_sync_device_parser)
+    init_sync_device_parser.set_defaults(
+        func=lambda args, config: _init_sync_device(args, config)
+    )
+
+    show_sync_device_parser = subparsers.add_parser(
+        "show-sync-device",
+        help="Mostra somente o ID publico da identidade local desbloqueada.",
+    )
+    _add_sync_storage_args(show_sync_device_parser)
+    show_sync_device_parser.add_argument("--json", action="store_true")
+    show_sync_device_parser.set_defaults(
+        func=lambda args, config: _show_sync_device(args, config)
+    )
+
+    pair_invite_parser = subparsers.add_parser(
+        "sync-pair-invite",
+        help="Cria um convite privado e temporario de pareamento.",
+    )
+    _add_sync_storage_args(pair_invite_parser)
+    pair_invite_parser.add_argument("--output", type=Path, required=True)
+    pair_invite_parser.add_argument("--ttl", type=int, default=600)
+    pair_invite_parser.add_argument("--replace", action="store_true")
+    pair_invite_parser.set_defaults(
+        func=lambda args, config: _sync_pair_invite(args, config)
+    )
+
+    pair_accept_parser = subparsers.add_parser(
+        "sync-pair-accept",
+        help="Cria um aceite privado sem ainda conceder confianca.",
+    )
+    _add_sync_storage_args(pair_accept_parser)
+    pair_accept_parser.add_argument("--invitation", type=Path, required=True)
+    pair_accept_parser.add_argument("--output", type=Path, required=True)
+    pair_accept_parser.add_argument("--replace", action="store_true")
+    pair_accept_parser.set_defaults(
+        func=lambda args, config: _sync_pair_accept(args, config)
+    )
+
+    for command, help_text, handler in (
+        (
+            "sync-pair-approve-receiver",
+            "No convidante, aprova o dispositivo que aceitou o convite.",
+            _sync_pair_approve_receiver,
+        ),
+        (
+            "sync-pair-approve-inviter",
+            "No recebedor, aprova o dispositivo que criou o convite.",
+            _sync_pair_approve_inviter,
+        ),
+    ):
+        approval_parser = subparsers.add_parser(command, help=help_text)
+        _add_sync_storage_args(approval_parser)
+        approval_parser.add_argument("--invitation", type=Path, required=True)
+        approval_parser.add_argument("--acceptance", type=Path, required=True)
+        approval_parser.add_argument("--name", required=True)
+        approval_parser.set_defaults(
+            func=lambda args, config, selected=handler: selected(args, config)
+        )
+
+    recover_pairing_parser = subparsers.add_parser(
+        "recover-sync-pairing",
+        help="Conclui idempotentemente um commit de pareamento interrompido.",
+    )
+    _add_sync_storage_args(recover_pairing_parser)
+    recover_pairing_parser.set_defaults(
+        func=lambda args, config: _recover_sync_pairing(args, config)
+    )
+
+    sync_devices_parser = subparsers.add_parser(
+        "sync-devices",
+        help="Lista dispositivos confiaveis sem mostrar chaves publicas.",
+    )
+    _add_sync_storage_args(sync_devices_parser)
+    sync_devices_parser.add_argument("--json", action="store_true")
+    sync_devices_parser.set_defaults(
+        func=lambda args, config: _list_sync_devices(args, config)
+    )
+
+    revoke_sync_device_parser = subparsers.add_parser(
+        "revoke-sync-device",
+        help="Revoga localmente um dispositivo; nao revoga credencial do relay.",
+    )
+    _add_sync_storage_args(revoke_sync_device_parser)
+    revoke_sync_device_parser.add_argument("--device-id", required=True)
+    revoke_sync_device_parser.add_argument("--authorize-once", action="store_true")
+    revoke_sync_device_parser.set_defaults(
+        func=lambda args, config: _revoke_sync_device(args, config)
+    )
+
+    enqueue_sync_parser = subparsers.add_parser(
+        "enqueue-sync-message",
+        help="Criptografa uma mensagem exata para dispositivos confiaveis.",
+    )
+    enqueue_sync_parser.add_argument("--project", type=Path, required=True)
+    enqueue_sync_parser.add_argument("--session", required=True)
+    enqueue_sync_parser.add_argument("--ai")
+    enqueue_sync_parser.add_argument("--message-id", required=True)
+    enqueue_sync_parser.add_argument(
+        "--recipient-device",
+        action="append",
+        required=True,
+        dest="recipient_devices",
+    )
+    enqueue_sync_parser.add_argument("--authorize-once", action="store_true")
+    _add_sync_storage_args(enqueue_sync_parser)
+    enqueue_sync_parser.set_defaults(
+        func=lambda args, config: _enqueue_sync_message(args, config)
+    )
+
+    sync_once_parser = subparsers.add_parser(
+        "sync-once",
+        help="Executa um ciclo limitado de push, pull e merge criptografado.",
+    )
+    _add_sync_storage_args(sync_once_parser)
+    sync_once_parser.add_argument("--push-limit", type=int, default=100)
+    sync_once_parser.add_argument("--pull-limit", type=int, default=100)
+    sync_once_parser.add_argument("--merge-limit", type=int, default=100)
+    sync_once_parser.add_argument("--authorize-once", action="store_true")
+    sync_once_parser.set_defaults(
+        func=lambda args, config: _sync_once(args, config)
+    )
+
     status_parser = subparsers.add_parser("status", help="Mostra estado dos workers.")
     status_parser.set_defaults(func=lambda args, config: _show_status(config))
 
@@ -2659,6 +2966,599 @@ def _init_db(config: AppConfig) -> int:
     return 0
 
 
+def _sync_relay_profile_path(args: argparse.Namespace) -> Path:
+    explicit = getattr(args, "profile_path", None)
+    if explicit is not None:
+        return Path(explicit).expanduser()
+    return user_config_dir() / "sync" / "relay-profile.json"
+
+
+def _sync_device_preflight(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_device_preflight import collect_sync_device_preflight
+
+    del config
+    report = collect_sync_device_preflight(state_dir=args.state_dir)
+    payload = report.sanitized()
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        for key, value in payload.items():
+            print(f"{key}={value}")
+    return 0 if report.one_shot_sync_supported else 1
+
+
+def _relay_server_preview(root: Path) -> dict[str, object]:
+    from .sync_relay_server import RelayServerPaths
+
+    paths = RelayServerPaths.for_root(root)
+    return {
+        **paths.sanitized(),
+        "initialized": all(
+            path.is_file()
+            for path in (paths.envelopes, paths.credentials, paths.rate_limits)
+        ),
+        "listener_started": False,
+        "tls_configured": False,
+    }
+
+
+def _init_sync_relay_server(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_server import initialize_relay_server
+
+    del config
+    if args.dry_run:
+        try:
+            payload = _relay_server_preview(args.relay_state_dir)
+        except RuntimeError as exc:
+            raise SyncConfigurationError(str(exc)) from exc
+        print(json.dumps(payload, sort_keys=True))
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Relay initialization requires --authorize-once.")
+    try:
+        paths = initialize_relay_server(args.relay_state_dir)
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                **paths.sanitized(),
+                "initialized": True,
+                "listener_started": False,
+                "tls_configured": False,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _issue_sync_relay_credential(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_admin import issue_relay_credential
+
+    del config
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "device_id": args.device_id,
+                    "output": str(args.output.expanduser().absolute()),
+                    "persisted": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Credential issuance requires --authorize-once.")
+    try:
+        issued = issue_relay_credential(
+            root=args.relay_state_dir,
+            device_id=args.device_id,
+            label=args.label,
+            output=args.output,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "credential_id": issued.credential.credential_id,
+                "device_id": issued.credential.device_id,
+                "output": str(args.output.expanduser().absolute()),
+                "persisted": True,
+                "credential_in_output": False,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _revoke_sync_relay_credential(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_admin import revoke_relay_credential
+
+    del config
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "credential_id": args.credential_id,
+                    "revoked": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError("Credential revocation requires --authorize-once.")
+    try:
+        credential_id = revoke_relay_credential(
+            root=args.relay_state_dir,
+            credential_id=args.credential_id,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(json.dumps({"credential_id": credential_id, "revoked": True}, sort_keys=True))
+    return 0
+
+
+def _configure_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore, SyncRelayProfile
+
+    del config
+    path = _sync_relay_profile_path(args)
+    placeholder_token = "apm1_" + "A" * 43
+    preview = SyncRelayProfile(
+        origin=args.origin,
+        device_id=args.device_id,
+        token=placeholder_token,
+    )
+    if args.dry_run:
+        payload = {
+            **preview.sanitized(),
+            "credential_present": False,
+            "profile_path": str(path),
+            "replace_existing": bool(args.replace),
+            "persisted": False,
+        }
+        print(json.dumps(payload, sort_keys=True))
+        return 0
+
+    token = getpass.getpass("Relay bearer credential: ")
+    passphrase = getpass.getpass("Relay profile passphrase: ")
+    confirmation = getpass.getpass("Confirm relay profile passphrase: ")
+    if passphrase != confirmation:
+        raise SyncConfigurationError("Relay profile passphrase confirmation differs.")
+    profile = SyncRelayProfile(
+        origin=args.origin,
+        device_id=args.device_id,
+        token=token,
+    )
+    EncryptedRelayProfileStore(path).save(
+        profile,
+        passphrase,
+        replace_existing=bool(args.replace),
+    )
+    payload = {
+        **profile.sanitized(),
+        "profile_path": str(path),
+        "persisted": True,
+    }
+    print(json.dumps(payload, sort_keys=True))
+    return 0
+
+
+def _show_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore
+
+    del config
+    path = _sync_relay_profile_path(args)
+    passphrase = getpass.getpass("Relay profile passphrase: ")
+    profile = EncryptedRelayProfileStore(path).load(passphrase)
+    payload = {**profile.sanitized(), "profile_path": str(path)}
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        print(f"relay_profile={path}")
+        print(f"origin={profile.origin}")
+        print(f"device_id={profile.device_id}")
+        print("credential_present=true")
+    return 0
+
+
+def _remove_sync_relay(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_relay_profile import EncryptedRelayProfileStore
+
+    del config
+    path = _sync_relay_profile_path(args)
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "profile_path": str(path),
+                    "removed": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Removing the relay profile requires --authorize-once."
+        )
+    EncryptedRelayProfileStore(path).remove()
+    print(json.dumps({"profile_path": str(path), "removed": True}, sort_keys=True))
+    return 0
+
+
+def _sync_runtime_paths(args: argparse.Namespace) -> SyncRuntimePaths:
+    from .sync_runtime import SyncRuntimePaths
+
+    return SyncRuntimePaths.for_user(
+        config_dir=getattr(args, "config_dir", None),
+        state_dir=getattr(args, "state_dir", None),
+    )
+
+
+def _load_sync_identity(args: argparse.Namespace) -> DevicePrivateIdentity:
+    from .sync_identity import EncryptedDeviceIdentityStore
+
+    passphrase = getpass.getpass("Device identity passphrase: ")
+    return EncryptedDeviceIdentityStore(_sync_runtime_paths(args).identity).load(
+        passphrase
+    )
+
+
+def _init_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import EncryptedDeviceIdentityStore
+
+    del config
+    paths = _sync_runtime_paths(args)
+    if args.dry_run:
+        print(json.dumps({"identity_path": str(paths.identity), "created": False}))
+        return 0
+    passphrase = getpass.getpass("New device identity passphrase: ")
+    confirmation = getpass.getpass("Confirm device identity passphrase: ")
+    if passphrase != confirmation:
+        raise SyncConfigurationError("Device identity passphrase confirmation differs.")
+    identity = EncryptedDeviceIdentityStore(paths.identity).create(passphrase)
+    print(
+        json.dumps(
+            {
+                "device_id": identity.device_id,
+                "identity_path": str(paths.identity),
+                "created": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _show_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    del config
+    paths = _sync_runtime_paths(args)
+    identity = _load_sync_identity(args)
+    payload = {"device_id": identity.device_id, "identity_path": str(paths.identity)}
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        print(f"device_id={identity.device_id}")
+        print(f"identity_path={paths.identity}")
+    return 0
+
+
+def _sync_pair_invite(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import create_pairing_invitation
+    from .sync_pairing_workflow import write_pairing_artifact
+
+    del config
+    if args.dry_run:
+        print(json.dumps({"output": str(args.output), "created": False}))
+        return 0
+    identity = _load_sync_identity(args)
+    invitation = create_pairing_invitation(identity, ttl_seconds=args.ttl)
+    write_pairing_artifact(
+        args.output,
+        invitation.to_json(),
+        replace_existing=bool(args.replace),
+    )
+    print(
+        json.dumps(
+            {
+                "pairing_id": invitation.pairing_id,
+                "inviter_device_id": invitation.inviter.device_id,
+                "expires_at_ms": invitation.expires_at_ms,
+                "output": str(args.output),
+                "created": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _sync_pair_accept(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import (
+        PairingInvitation,
+        create_pairing_acceptance,
+        pairing_safety_code,
+    )
+    from .sync_pairing_workflow import read_pairing_artifact, write_pairing_artifact
+
+    del config
+    invitation = PairingInvitation.from_json(read_pairing_artifact(args.invitation))
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, identity.public_identity())
+    if args.dry_run:
+        print(json.dumps({"output": str(args.output), "created": False}))
+        return 0
+    acceptance = create_pairing_acceptance(
+        invitation,
+        identity,
+        confirmed_safety_code=code,
+    )
+    write_pairing_artifact(
+        args.output,
+        acceptance.to_json(),
+        replace_existing=bool(args.replace),
+    )
+    print(f"safety_code={code}")
+    print(f"acceptance={args.output}")
+    print("trusted=false")
+    return 0
+
+
+def _load_pairing_artifacts(
+    args: argparse.Namespace,
+) -> tuple[PairingInvitation, PairingAcceptance]:
+    from .sync_pairing import PairingAcceptance, PairingInvitation
+    from .sync_pairing_workflow import read_pairing_artifact
+
+    invitation = PairingInvitation.from_json(read_pairing_artifact(args.invitation))
+    acceptance = PairingAcceptance.from_json(read_pairing_artifact(args.acceptance))
+    return invitation, acceptance
+
+
+def _confirm_pairing_code(expected: str) -> str:
+    print(f"safety_code={expected}")
+    supplied = input("Type the matching code shown on the other device: ").strip()
+    if not hmac.compare_digest(supplied, expected):
+        raise SyncConfigurationError("Pairing safety code confirmation differs.")
+    return supplied
+
+
+def _sync_pair_approve_receiver(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import pairing_safety_code
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    invitation, acceptance = _load_pairing_artifacts(args)
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, acceptance.receiver)
+    confirmed = _confirm_pairing_code(code)
+    if args.dry_run:
+        print("trusted=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).approve_receiver(
+        invitation,
+        acceptance,
+        local_inviter=identity,
+        confirmed_safety_code=confirmed,
+        display_name=args.name,
+    )
+    print(f"trusted_device_id={peer.identity.device_id}")
+    return 0
+
+
+def _sync_pair_approve_inviter(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing import pairing_safety_code
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    invitation, acceptance = _load_pairing_artifacts(args)
+    identity = _load_sync_identity(args)
+    code = pairing_safety_code(invitation, acceptance.receiver)
+    confirmed = _confirm_pairing_code(code)
+    if args.dry_run:
+        print("trusted=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).approve_inviter(
+        invitation,
+        acceptance,
+        local_receiver=identity,
+        confirmed_safety_code=confirmed,
+        display_name=args.name,
+    )
+    print(f"trusted_device_id={peer.identity.device_id}")
+    return 0
+
+
+def _recover_sync_pairing(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_pairing_workflow import build_pairing_coordinator
+
+    del config
+    if args.dry_run:
+        print("recovered=false")
+        return 0
+    peer = build_pairing_coordinator(_sync_runtime_paths(args)).recover_pending()
+    payload = {
+        "recovered": peer is not None,
+        "device_id": None if peer is None else peer.identity.device_id,
+    }
+    print(json.dumps(payload, sort_keys=True))
+    return 0
+
+
+def _list_sync_devices(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+
+    del config
+    peers = TrustedPeerStore(_sync_runtime_paths(args).peers).list_peers()
+    payload = [
+        {
+            "device_id": peer.identity.device_id,
+            "display_name": peer.display_name,
+            "approved_at_ms": peer.approved_at_ms,
+            "revoked_at_ms": peer.revoked_at_ms,
+            "active": peer.active,
+        }
+        for peer in peers
+    ]
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    else:
+        for peer in payload:
+            state = "active" if peer["active"] else "revoked"
+            print(f"{peer['device_id']}\t{state}\t{peer['display_name']}")
+    return 0
+
+
+def _revoke_sync_device(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+
+    del config
+    if args.dry_run:
+        print(json.dumps({"device_id": args.device_id, "revoked": False}))
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Revoking a synchronized device requires --authorize-once."
+        )
+    peer = TrustedPeerStore(_sync_runtime_paths(args).peers).revoke(args.device_id)
+    print(json.dumps({"device_id": peer.identity.device_id, "revoked": True}))
+    return 0
+
+
+def _enqueue_sync_message(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_identity import TrustedPeerStore
+    from .sync_journal import SyncJournal
+    from .sync_operations import MAX_SYNC_RECIPIENTS, enqueue_chat_message
+
+    worker_id, agent_name, session_id = _current_chat_identity(args, config)
+    if not session_id:
+        raise SyncConfigurationError("An exact Codex session is required.")
+    if not 1 <= len(args.recipient_devices) <= MAX_SYNC_RECIPIENTS:
+        raise SyncConfigurationError(
+            f"Synchronization requires 1..{MAX_SYNC_RECIPIENTS} recipients."
+        )
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "worker_id": worker_id,
+                    "agent_name": agent_name,
+                    "session_id": session_id,
+                    "message_id": args.message_id,
+                    "recipient_count": len(args.recipient_devices),
+                    "queued": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "Queueing a synchronized message requires --authorize-once."
+        )
+    paths = _sync_runtime_paths(args)
+    try:
+        identity = _load_sync_identity(args)
+        result = enqueue_chat_message(
+            PresenceStore(config.db_path),
+            SyncJournal(paths.journal),
+            identity=identity,
+            peers=TrustedPeerStore(paths.peers),
+            worker_id=worker_id,
+            agent_name=agent_name,
+            session_id=session_id,
+            message_id=args.message_id,
+            recipient_device_ids=args.recipient_devices,
+        )
+    except SyncConfigurationError:
+        raise
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "record_id": result.record_id,
+                "recipient_count": result.recipient_count,
+                "pending_count": result.pending_count,
+                "uploaded_count": result.uploaded_count,
+                "queued": True,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _sync_once(args: argparse.Namespace, config: AppConfig) -> int:
+    from .sync_runtime import SyncRuntimeFactory
+
+    limits = (args.push_limit, args.pull_limit, args.merge_limit)
+    if any(isinstance(value, bool) or not 1 <= value <= 1_000 for value in limits):
+        raise SyncConfigurationError("Synchronization limits must be between 1 and 1000.")
+    paths = _sync_runtime_paths(args)
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "identity_present": paths.identity.is_file(),
+                    "peers_present": paths.peers.is_file(),
+                    "relay_profile_present": paths.relay_profile.is_file(),
+                    "journal_present": paths.journal.is_file(),
+                    "push_limit": args.push_limit,
+                    "pull_limit": args.pull_limit,
+                    "merge_limit": args.merge_limit,
+                    "network_accessed": False,
+                    "authorization_required": True,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    if not args.authorize_once:
+        raise SyncConfigurationError(
+            "A synchronization cycle requires --authorize-once."
+        )
+    identity_passphrase = getpass.getpass("Device identity passphrase: ")
+    relay_passphrase = getpass.getpass("Relay profile passphrase: ")
+    try:
+        service = SyncRuntimeFactory(paths).build(
+            chat_store=PresenceStore(config.db_path),
+            identity_passphrase=identity_passphrase,
+            relay_profile_passphrase=relay_passphrase,
+        )
+        result = service.run_once(
+            push_limit=args.push_limit,
+            pull_limit=args.pull_limit,
+            merge_limit=args.merge_limit,
+        )
+    except RuntimeError as exc:
+        raise SyncConfigurationError(str(exc)) from exc
+    print(
+        json.dumps(
+            {
+                "uploaded_count": len(result.push.uploaded),
+                "imported_count": len(result.pull.imported),
+                "acknowledged_count": result.pull.acknowledged_count,
+                "merged_count": len(result.merged),
+                "new_projection_count": sum(item.imported for item in result.merged),
+                "more_available": result.pull.next_cursor is not None,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -2672,6 +3572,8 @@ def main(argv: list[str] | None = None) -> None:
         CodexAppServerError,
         AgentChatError,
         ControlError,
+        DiscordBackfillError,
+        SyncConfigurationError,
         UnsupportedPlatformError,
         ValueError,
         KeyboardInterrupt,

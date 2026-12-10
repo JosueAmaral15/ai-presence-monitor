@@ -1,5 +1,365 @@
 # Security Checklist
 
+## Task 074 - Operational synchronization CLI, Phase 17
+
+- [x] Queueing requires an exact project, session, message and active recipients.
+- [x] Real queue and network cycles require one-invocation authorization.
+- [x] Dry-run does not unlock secrets, create journal state or access the relay.
+- [x] Passphrases use non-echoing prompts and never enter arguments or output.
+- [x] Output contains counts and identifiers, not content or envelopes.
+- [x] Imported synchronization messages cannot be forwarded again.
+- [x] Queueing is idempotent per local message and recipient.
+- [x] No timer, daemon or automatic network access is enabled.
+- [ ] Real two-device interruption, duplicate and revocation E2E remains pending.
+
+### Residual risk
+
+The commands cannot prove that a remote endpoint is the intended physical
+computer; that assurance depends on mutual pairing-code comparison and correct
+TLS relay provisioning. A relay acknowledgement proves durable transfer only,
+not that a human or AI processed the synchronized message.
+
+## Task 074 - Bounded Discord backfill, Phase 16
+
+- [x] A real backfill requires explicit one-invocation authorization.
+- [x] Project, exact target session and source worker marker are explicit.
+- [x] Reads are limited to 1,000 recent messages in the configured channel.
+- [x] Monitor records require the exact configured webhook ID and marker grammar.
+- [x] Human records require an allowlisted direct reply to a marked question.
+- [x] Edited content, attachments, embeds, bots and foreign webhooks are ignored.
+- [x] Discord message IDs provide immutable idempotent correlation.
+- [x] Imported replies are stored only and never dispatched automatically.
+- [x] One explicitly authorized real bounded Discord read was inspected without
+      displaying content or dispatching recovered input to Codex.
+
+### Residual risk
+
+Discord is not an authenticated archive of the original local database. A
+holder of the configured webhook credential can publish syntactically valid
+markers, and deleted channel history cannot be recovered. The explicit source
+worker and exact local session reduce accidental cross-session import but still
+depend on the operator selecting the intended scope. End-to-end encrypted
+device synchronization remains the canonical cross-device path; backfill is a
+bounded recovery aid.
+
+## Task 074 - Operational mutual pairing, Phase 15
+
+- [x] Device identities are encrypted and initialized once without replacement.
+- [x] Invitation and acceptance artifacts are bounded and mode `0600`.
+- [x] Artifact creation grants no trusted-peer state.
+- [x] Each device requires interactive matching-code confirmation before commit.
+- [x] Replay and interrupted commits use the existing durable coordinator.
+- [x] Peer listing omits public keys and revocation requires explicit intent.
+- [x] Pairing grants no automation, session-input or remote-control permission.
+- [ ] QR/device transport and real physical-device pairing remain pending.
+
+### Residual risk
+
+The invitation is a short-lived bearer artifact. A compromised transfer channel
+can copy it, although signatures, acceptance proof and the human-compared code
+prevent silent key substitution when the comparison is performed correctly.
+The CLI cannot prove that a user read the code from the other physical device;
+operators must use an independent visual or verbal comparison. Local revocation
+must be paired with relay credential revocation when a relay is operational.
+
+## Task 074 - Secure relay provisioning, Phase 14
+
+- [x] The complete relay profile is encrypted with scrypt and AES-256-GCM.
+- [x] Credentials and passphrases are accepted only through non-echoing prompts.
+- [x] No secret is accepted in arguments, environment files or JSON output.
+- [x] Profile writes are atomic and private paths fail closed.
+- [x] Replacement and removal require explicit invocation-level intent.
+- [x] Runtime construction rejects a relay profile for another device identity.
+- [x] Building the runtime performs no network request or background activation.
+- [ ] OS credential-store integration and managed provisioning remain pending.
+
+### Residual risk
+
+The encrypted profile passphrase must be supplied to a future active process,
+which can hold the decrypted bearer credential in memory. A process running as
+the same OS user can delete the profile and may inspect process memory. Local
+removal cannot revoke the server-side credential, so lost-device response must
+rotate or revoke it at the relay. Automatic scheduling remains prohibited until
+unlock, lifecycle and real two-device behavior have separate validation.
+
+## Task 074 - Bounded HTTPS relay client, Phase 13
+
+- [x] Base configuration accepts HTTPS origins only and rejects user info.
+- [x] The configured local device ID must match every transport invocation.
+- [x] Standard CA verification remains enabled and redirects are rejected.
+- [x] Timeouts, response bytes, page items and response schemas are bounded.
+- [x] Remote errors expose only a bounded code, status and retryability flag.
+- [x] Credentials do not appear in raised errors or response parsing.
+- [x] Requests are attempted once; uncertain upload retries remain outbox-owned.
+- [ ] Secure credential provisioning and hosted certificate policy remain pending.
+
+### Residual risk
+
+The bearer credential remains available to the running client process and its
+memory. Host compromise can therefore impersonate that device until revocation.
+System CA verification protects the configured HTTPS origin, but certificate
+pinning and proxy policy are not implemented. The adapter deliberately avoids
+automatic retries; operators and future schedulers must preserve that boundary
+so an uncertain network result does not become unbounded duplicate traffic.
+
+## Task 074 - Authenticated HTTP relay boundary, Phase 12
+
+- [x] Non-HTTPS WSGI requests fail before authentication and body parsing.
+- [x] Bearer authentication resolves exactly one active device credential.
+- [x] Upload, pull and acknowledgement delegate under that device identity.
+- [x] JSON bodies, query strings, authorization headers and pagination are bounded.
+- [x] Pull and acknowledgement reject unexpected request bodies.
+- [x] Durable per-device/per-operation limits are atomic across processes.
+- [x] Error responses omit credentials, ciphertext and internal exception text.
+- [x] Responses disable caching and MIME sniffing.
+- [ ] A production TLS listener, reverse-proxy policy and HTTP client remain pending.
+
+### Residual risk
+
+The WSGI server and TLS terminator are outside this module. A deployment must
+set `wsgi.url_scheme` from a trusted connection boundary and must not let an
+untrusted client override it; the adapter deliberately ignores forwarded
+headers. Fixed-window limits reduce request abuse but do not replace edge
+connection limits, bandwidth limits, monitoring, credential rotation or host
+isolation. No route should be exposed until those deployment controls and a
+real two-device E2E have passed.
+
+Session 18 provides a private-state application factory and explicitly
+authorized credential administration. Issued bearer credentials are written
+only to a new mode-`0600` file in a private directory and are never printed.
+This does not supply or validate a public listener, TLS terminator, firewall,
+host backup or certificate policy. Ubuntu-on-Termux state must remain in its
+private Linux home and never in Android shared storage.
+
+## Task 074 - Relay device credentials, Phase 11
+
+- [x] Tokens contain 256 random bits under a versioned prefix.
+- [x] Persistent storage receives only a domain-separated token hash.
+- [x] Authentication failures do not distinguish malformed, unknown or revoked.
+- [x] One active credential per device is enforced transactionally.
+- [x] Rotation revokes the old token and inserts the replacement atomically.
+- [x] Revocation and authentication persist across process restart.
+- [x] Schema, partial-index predicate and private path are validated.
+- [x] The application HTTP boundary authenticates and rate-limits requests.
+- [ ] TLS termination and production listener configuration remain pending.
+
+### Residual risk
+
+A bearer token authorizes whoever possesses it as one relay device, so secure
+out-of-band provisioning and rotation remain operator responsibilities. Token
+hashes resist offline recovery only because tokens have high random entropy.
+An authenticated device can still attempt quota abuse or malformed ciphertext;
+the future HTTP boundary needs durable rate limits, bounded bodies, sanitized
+auditing and TLS before network exposure.
+
+## Task 074 - Durable ciphertext relay repository, Phase 10
+
+- [x] The dedicated relay database and directory require private permissions.
+- [x] Symlinks, unsupported versions and malformed schemas fail closed.
+- [x] Duplicate lookup, recipient quota and insertion share one write lock.
+- [x] Sequence pagination remains monotonic across restart and purge.
+- [x] Stored routing columns are checked against each signed envelope.
+- [x] Acknowledgement and retention preserve relay-service semantics.
+- [x] Plaintext fixtures do not reach the durable database.
+- [ ] HTTP authentication, TLS, rate limits and deployment remain pending.
+
+### Residual risk
+
+The relay database intentionally reveals opaque device and record IDs, timing,
+sizes, acknowledgement state and traffic volume. SQLite is durable on one
+host, not replicated or backed up by this phase. A process with relay-account
+filesystem access can delete or alter ciphertext; altered routing metadata is
+detected on read, while deletion is an availability failure. Network exposure
+is prohibited until the authenticated HTTP layer and deployment controls pass.
+
+## Task 074 - Restart-safe pairing coordinator, Phase 9
+
+- [x] Invitation, acceptance, safety code and local role are verified first.
+- [x] Pairing mutations are serialized by a private Linux advisory lock.
+- [x] Pending state contains public identity metadata but no bearer secret.
+- [x] Peer approval is durable before replay evidence is consumed.
+- [x] Interrupted replay or intent cleanup recovers idempotently.
+- [x] Completed replay, wrong local identity and self-pairing fail closed.
+- [x] A revoked identity cannot be silently approved again.
+- [ ] Artifact transport, CLI/GUI exposure and physical-device E2E remain gated.
+
+### Residual risk
+
+The recovery intent is protected by filesystem ownership and mode `0600`, not
+by an additional signature. A process under the same OS account can already
+replace the peer and replay registries and remains inside the local threat
+boundary. The lock adapter is intentionally Linux-specific while this product
+target remains Linux; unsupported platforms fail rather than run unlocked.
+Pairing artifacts are still exchanged out of band by a future workflow.
+
+## Task 074 - Restart-safe sync application service, Phase 8
+
+- [x] Sync-journal schema 1 migrates additively to schema 2.
+- [x] Imported ciphertext remains durable until local projection is evidenced.
+- [x] Existing local backlog is merged before relay work can fail.
+- [x] Newly pulled records are merged after durable import and relay ack.
+- [x] Projection evidence is written only after the chat transaction succeeds.
+- [x] Retry repairs uncertain evidence without duplicating a chat message.
+- [x] Coordinator calls are bounded and remain disabled operationally.
+- [ ] Poison-envelope quarantine and production scheduling remain pending.
+
+### Residual risk
+
+The coordinator has no distributed transaction across relay, sync journal and
+chat database. It relies on immutable identifiers and idempotent retry. A
+process crash after chat merge but before `merged_at_ms` writes causes one safe
+repeat. Corruption or deletion of either local database remains outside this
+transaction boundary. No production relay, automatic scheduler or physical
+two-device E2E is enabled by this phase.
+
+## Task 074 - Local chat read-model merge, Phase 7
+
+- [x] Schema 5 is additive and preserves schema-4 chat rows.
+- [x] One immutable record maps to one new local message.
+- [x] Duplicate merge returns the existing projection without mutation.
+- [x] Conflicting content under one record ID fails closed.
+- [x] Source device, IDs, transport and correlation remain auditable.
+- [x] Imported messages use `sync`/`received`, not native delivery evidence.
+- [x] Remote correlation does not grant dispatch or continuation permission.
+- [x] A restart-safe engine-to-merger application coordinator exists.
+- [x] Automatic/background execution remains disabled.
+
+### Residual risk
+
+Decrypted chat content is stored in the normal local presence database and has
+the same at-rest protection as existing local chat. A process with access to
+that database can read or alter projections; later duplicate verification will
+detect alteration of mapped immutable fields. User-facing deletion, retention
+and backup policy for synchronized copies still require product decisions.
+
+## Task 074 - At-least-once synchronization engine, Phase 6
+
+- [x] Outbound dequeue rechecks the active recipient registry.
+- [x] Relay upload can be retried after uncertain local evidence.
+- [x] Inbound signature/trust validation precedes durable local import.
+- [x] Durable local import precedes relay acknowledgement.
+- [x] Duplicate import after uncertain ack retries only acknowledgement.
+- [x] Revoked senders remain unacknowledged for operator review or expiry.
+- [ ] Poison-envelope quarantine and bounded retry telemetry remain pending.
+- [ ] A durable HTTP relay adapter and real two-computer E2E remain gates.
+
+### Residual risk
+
+This engine has no distributed transaction with the relay; it relies on
+idempotency and retry. A process crash can leave an uploaded envelope marked
+pending or an imported envelope unacknowledged, both of which recover safely
+on retry. Repeated malformed or revoked envelopes can block a page until a
+future quarantine policy handles them without hiding the incident.
+
+## Task 074 - Ciphertext relay contract, Phase 5
+
+- [x] Upload sender must equal the authenticated device identity.
+- [x] Pull and acknowledgement are scoped to the authenticated recipient.
+- [x] Duplicate ciphertext is idempotent and conflicting ciphertext fails.
+- [x] Size, future-clock, page, retention and recipient-quota bounds exist.
+- [x] Quota check and insertion are one atomic repository operation.
+- [x] Expired records are purged before normal service operations.
+- [x] Service-core fixtures prove the relay repository receives no chat text.
+- [x] A durable SQLite repository preserves ciphertext across restart.
+- [x] High-entropy device credentials have durable issue/rotation/revocation.
+- [ ] A production adapter must provide authenticated HTTP and TLS.
+- [ ] Rate limits, audit redaction and hosted E2E remain gates.
+
+### Residual risk
+
+The service trusts the outer adapter's authenticated device ID. Until that
+adapter and credential lifecycle exist, the contract is not remotely usable.
+The relay necessarily sees sender/recipient IDs, record IDs, envelope size and
+timing. An authenticated malicious sender can still send invalid ciphertext or
+consume a recipient's quota; rate limits, sender blocking and recipient-side
+cryptographic rejection remain required defense layers.
+
+## Task 074 - Local encrypted sync journal, Phase 4
+
+- [x] Base records are canonical, versioned and bound to deterministic IDs.
+- [x] Mutable local delivery state cannot change a base record payload.
+- [x] Outbound envelopes require a fresh active-peer registry lookup.
+- [x] Inbound envelopes require a fresh active trusted-sender lookup.
+- [x] Duplicate outbox and inbox records are idempotent or fail closed.
+- [x] The dedicated journal is mode `0600` and stores ciphertext, not chat text.
+- [x] Revocation blocks new traffic without making imported history unreadable.
+- [ ] Relay authentication, retention and quota controls remain a later phase.
+- [x] Import into the cross-device chat read model has a merge coordinator.
+
+### Residual risk
+
+The journal is not a secret-key store, but its routing metadata reveals device
+IDs, record IDs and local timing. A process under the same OS account can read,
+replace or delete it. SQLite rollback files can briefly contain the same
+ciphertext metadata. There is no remote durability, acknowledgement protocol,
+multi-device relay or production backup in this phase.
+
+## Task 074 - One-time mutual pairing, Phase 3
+
+- [x] Invitations expire, are signed and contain a random 256-bit bearer secret.
+- [x] Acceptances are bound to the invitation by HMAC and signed by the receiver.
+- [x] A human-compared safety code covers the secret and both public identities.
+- [x] Modified, expired, mismatched and malformed artifacts fail closed.
+- [x] Used pairing identifiers persist in a private mode-`0600` replay ledger.
+- [x] Pairing grants neither synchronization nor AI-session input permission.
+- [x] A coordinator serializes peer approval and replay consumption.
+- [ ] Pairing transport and explicit CLI/GUI confirmation remain required.
+- [ ] A real two-device pairing E2E and revocation test remain release gates.
+
+### Residual risk
+
+The invitation is a bearer credential. Anyone who obtains it before expiry can
+attempt enrollment; users must compare the safety code through an independent
+channel and approve the displayed device on both ends. The current replay file
+prevents sequential reuse but is not a multi-process transaction with the peer
+registry. The future coordinator must permit only one pairing mutation at a
+time and recover conservatively from a crash between those writes.
+
+## Task 074 - Encrypted device identity, Phase 2
+
+- [x] Private keys are encrypted with AES-256-GCM under a scrypt-derived key.
+- [x] Production scrypt parameters follow a documented OWASP minimum profile.
+- [x] Salt and nonce are random and cleartext metadata is authenticated.
+- [x] Creation refuses replacement and uses an atomic non-overwriting operation.
+- [x] Symlinks and group/world-readable identity or peer files fail closed.
+- [x] Untrusted KDF parameters have explicit memory and parallelism bounds.
+- [x] Peer key substitution and silent reapproval after revocation are rejected.
+- [x] Repository ignore rules cover the default identity filenames.
+
+### Residual risk
+
+The encrypted file protects keys at rest but not after the user unlocks them.
+The passphrase quality remains the operator's responsibility, and a process
+running as the same OS user can replace the registry or inspect unlocked
+process memory. Background unlock, recovery and hardware-backed storage are not
+implemented in this phase. One-time pairing primitives are implemented
+separately in Phase 3, but are not exposed operationally.
+
+## Task 074 - Encrypted cross-device chat synchronization, Phase 1
+
+- [x] Only explicit monitor chat records are in scope; live SQLite and `.codex`
+      data are excluded.
+- [x] Encryption uses maintained library primitives rather than custom crypto.
+- [x] Each envelope targets one device and uses a fresh ephemeral key and nonce.
+- [x] Routing metadata is authenticated and sender signatures are mandatory.
+- [x] Wrong recipient, unapproved sender, tampering, replay and unknown versions
+      fail closed.
+- [x] Synchronization remains an optional dependency with no implicit network or
+      database behavior.
+- [x] Private key storage and pairing primitives have separate threat-model
+      reviews and remain disabled operationally.
+- [ ] Recovery and the user-facing revocation workflow require later reviews
+      before synchronization can be enabled.
+
+### Residual risk
+
+Phase 1 keeps private key bytes only in memory and does not define production
+key persistence. A process with access to a future unlocked private key can
+decrypt or impersonate that device. Relay routing metadata will reveal that two
+opaque device identifiers exchanged records and when; content and logical
+session metadata remain encrypted. Cryptographic authenticity does not grant
+permission to affect an AI session.
+
 ## Task 073 - APT and PPA distribution
 
 - [x] Source artifacts are generated only from a clean tracked commit.

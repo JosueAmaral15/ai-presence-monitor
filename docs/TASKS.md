@@ -2,6 +2,347 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 078 - Escalonamento de bloqueio autonomo para conversa humana
+
+**Prioridade**: Alta
+**Status**: planejada; depende da Task 074 para sincronizacao entre dispositivos
+**Objetivo**: quando uma sessao nao puder continuar com ferramentas autonomas,
+registrar um evento correlacionado, notificar o canal Discord do usuario uma
+unica vez e encaminhar a resposta autorizada para a sessao exata.
+
+- [ ] Definir o evento tipado `human_attention_required` e causas permitidas.
+- [ ] Persistir o incidente antes de qualquer notificacao externa.
+- [ ] Deduplicar por episodio e rearmar somente depois de resolucao ou atividade.
+- [ ] Publicar uma mensagem Discord sem segredos, prompts integrais ou IDs brutos.
+- [ ] Correlacionar a resposta autorizada com projeto, agente e sessao exata.
+- [ ] Distinguir transporte iniciado, input emitido e confirmacao posterior.
+- [ ] Cobrir falta de autorizacao, cota, sessao ambigua e falha de ferramenta.
+
+### Task 077 - Feedback do produto e secao About
+
+**Prioridade**: Media
+**Status**: planejada
+**Objetivo**: oferecer informacoes verificaveis do produto e um canal seguro de
+feedback que notifique o mantenedor sem embutir credenciais no aplicativo.
+
+- [ ] Adicionar **About** com versao, licenca, repositorio, documentacao,
+      privacidade, canal de atualizacao e diagnostico sanitizado.
+- [ ] Adicionar feedback categorizado em sugestao, defeito, documentacao e
+      seguranca.
+- [ ] Enviar feedback pelo backend autenticado e aplicar rate limit e anti-spam.
+- [ ] Notificar o mantenedor sem expor email, webhook ou token no cliente.
+- [ ] Permitir exportar uma previa sanitizada antes do envio.
+- [ ] Documentar retencao, consentimento, privacidade e resposta a abuso.
+
+### Task 076 - Documentacao offline e website publico
+
+**Prioridade**: Alta
+**Status**: planejada
+**Objetivo**: fornecer a mesma documentacao versionada dentro do pacote e em
+um website pesquisavel, acessivel pelo aplicativo e implantavel na Vercel.
+
+- [ ] Definir uma unica fonte Markdown para evitar divergencia entre canais.
+- [ ] Gerar indice, busca, links por versao e paginas de primeiros passos.
+- [ ] Incluir documentacao offline no wheel, `.deb` e bundle Linux.
+- [ ] Adicionar **Open documentation** na bandeja, com fallback offline.
+- [ ] Preparar website responsivo e acessivel para deploy na Vercel.
+- [ ] Validar links, build limpo, navegacao por teclado e modo offline.
+
+### Task 075 - Cliente PWA para tablets e smartphones
+
+**Prioridade**: Alta
+**Status**: planejada; depende do contrato e do relay da Task 074
+**Objetivo**: permitir que dispositivos pequenos consultem conversas, respondam
+perguntas, recebam notificacoes e solicitem acoes sem assumir que podem executar
+`codex queue` ou automacao de desktop local.
+
+- [ ] Criar PWA responsiva com cache offline e instalacao no dispositivo.
+- [ ] Exibir projetos, agentes, sessoes, mensagens e estados de entrega.
+- [ ] Permitir respostas correlacionadas e controles remotos explicitamente
+      autorizados.
+- [ ] Manter execucao local de Codex no computador que hospeda a sessao.
+- [ ] Implementar notificacoes opt-in sem incluir conteudo sensivel na tela
+      bloqueada.
+- [ ] Cobrir perda de rede, revogacao, dispositivo perdido e fila offline.
+
+### Task 074 - Sincronizacao criptografada do chat entre dispositivos
+
+**Prioridade**: Critica
+**Status**: em andamento; sessao 18 concluida em codigo, E2E fisico pendente
+**Plano**: `docs/planning/TASK-074-secure-cross-device-chat-sync.md`
+**Plano da sessao**:
+`docs/planning/TASK-074-session-01-encrypted-sync-foundation.md`
+**Objetivo**: fazer as conversas explicitas e correlacionadas do AI Presence
+Monitor aparecerem em computadores pareados, inclusive mensagens anteriores do
+Discord pertencentes ao monitor, sem sincronizar bancos ativos, `.codex`,
+credenciais ou conversas alheias.
+
+- [x] Registrar escopo, fases, ameacas, gates e rollback antes do codigo.
+- [x] Definir identidade de dispositivo e envelope imutavel versionado.
+- [x] Implementar o contrato criptografico ponto a ponto autenticado e rejeicao
+      de replay conhecido; persistencia do replay pertence a fase de inbox.
+- [x] Implementar keystore local criptografado e registro revogavel de chaves
+      publicas, ainda sem habilitar servico ou rede.
+- [x] Implementar primitivas de pareamento de uso unico, aprovacao mutua e
+      revogacao; coordenador operacional e UI continuam pendentes.
+- [x] Definir o nucleo do relay que armazena somente ciphertext e metadados
+      minimos; adaptador HTTP duravel continua pendente.
+- [x] Implementar journal, engine e merge append-only com fila offline,
+      idempotencia e recuperacao local apos reinicio.
+- [x] Implementar o adaptador limitado que aceita do Discord somente marcadores
+      do monitor e respostas autorizadas.
+- [x] Executar um backfill real isolado com autorizacao explicita e conferir a
+      conversa local resultante sem entregar respostas recuperadas ao Codex.
+- [ ] Validar dois dispositivos fisicos Linux-capable independentes,
+      interrupcao, duplicata e dispositivo revogado. Ubuntu-on-Termux vale para
+      transporte/criptografia, mas nao valida integracao desktop.
+- [ ] Manter o relay incapaz de ler conteudo, sessao, prompt ou resposta.
+
+**Limite da sessao 1**: o contrato criptografico e os testes locais nao
+constituem um servico hospedado, pareamento real nem sincronizacao E2E entre
+dois computadores. Nenhum endpoint externo sera criado ou acessado nesta fase.
+
+**Evidencia da sessao 1 (2026-11-30)**: seis testes criptograficos e doze testes
+de chat passaram. O gate completo passou 424 testes com 87% de cobertura,
+Ruff, mypy, sintaxe shell, build de sdist/wheel e diff. A implementacao usa
+X25519, HKDF-SHA256, ChaCha20-Poly1305 e Ed25519 do `cryptography` como extra
+opcional; nenhuma chave foi persistida e nenhuma rede ou migracao foi ativada.
+
+**Sessao 2 em andamento**:
+`docs/planning/TASK-074-session-02-device-keystore.md` implementa identidade
+local criptografada e registro revogavel de pares publicos. O handshake de
+pareamento de uso unico e uma sessao posterior, evitando misturar persistencia
+de chaves com protocolo de rede.
+
+**Evidencia da sessao 2 (2026-11-30)**: sete testes de identidade e 25 testes
+focados combinados passaram. O gate completo passou 431 testes com 87% de
+cobertura, Ruff, mypy, sintaxe shell, build e diff. Arquivos privados usam
+criacao atomica, modo `0600`, scrypt e AES-256-GCM; nenhum arquivo real ou
+segredo foi criado durante os testes.
+
+**Sessao 3 em andamento**:
+`docs/planning/TASK-074-session-03-one-time-pairing.md` implementa convite
+curto, aceite assinado, comparacao humana e ledger persistente de replay. O
+coordenador transacional, a CLI/GUI e o E2E entre dois dispositivos continuam
+pendentes; esta sessao ainda nao habilita relay ou sincronizacao automatica.
+
+**Evidencia da sessao 3 (2026-11-30)**: 38 testes focados de sincronizacao,
+chat, CLI e adaptador Discord passaram. O gate completo passou 437 testes com
+87% de cobertura, Ruff, mypy em 58 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Convites expiram e sao assinados; aceites usam HMAC e
+assinatura Ed25519; nenhum endpoint, identidade ou pareamento real foi criado.
+
+**Sessao 4 em andamento**:
+`docs/planning/TASK-074-session-04-local-sync-journal.md` define registros de
+chat imutaveis e um journal separado de outbox/inbox. A sessao nao migra o
+banco operacional, nao contata relay e nao habilita sincronizacao em segundo
+plano.
+
+**Evidencia da sessao 4 (2026-11-30)**: seis testes de record/journal e 44
+testes combinados passaram. O gate completo passou 443 testes com 87% de
+cobertura, Ruff, mypy em 60 arquivos-fonte, sintaxe shell, build de sdist/wheel
+e diff. Dois journals locais isolados preservaram fila, importacao e
+idempotencia apos reinicio; nenhuma rede ou base operacional foi alterada.
+
+**Sessao 5 em andamento**:
+`docs/planning/TASK-074-session-05-relay-contract.md` define o port do relay e
+o nucleo de politicas para ciphertext autenticado, com quotas, retencao e
+paginacao. Nenhum servidor ou recurso externo sera iniciado nesta sessao.
+
+**Evidencia da sessao 5 (2026-11-30)**: seis testes do relay e 50 testes
+combinados passaram. O gate completo passou 449 testes com 87% de cobertura,
+Ruff, mypy em 61 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
+relay de referencia nao recebeu o texto sentinela; nenhum servidor, credencial
+ou recurso hospedado foi criado.
+
+**Sessao 6 em andamento**:
+`docs/planning/TASK-074-session-06-sync-engine.md` coordena journal e relay com
+importacao duravel antes do ack e retry idempotente. O E2E desta sessao e local
+e em memoria, nao hospedado nem entre computadores reais.
+
+**Evidencia da sessao 6 (2026-11-30)**: quatro testes do engine e 54 testes
+combinados passaram. O gate completo passou 453 testes com 87% de cobertura,
+Ruff, mypy em 62 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
+E2E usou dois journals temporarios e relay em memoria, nao rede ou maquinas
+fisicas distintas.
+
+**Sessao 7 em andamento**:
+`docs/planning/TASK-074-session-07-chat-read-model-merge.md` adiciona migracao
+aditiva para projetar registros remotos no chat local sem substituir mensagens
+ou evidencias locais. Rollback destrutivo de schema e proibido.
+
+**Evidencia da sessao 7 (2026-11-30)**: quatro testes de merge e 69 testes de
+migracao/chat/sincronizacao passaram. O gate completo passou 457 testes com 87%
+de cobertura, Ruff, mypy em 63 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Apenas bancos temporarios foram migrados; o runtime
+instalado e o banco operacional permaneceram intactos.
+
+**Sessao 8 concluida**:
+`docs/planning/TASK-074-session-08-restart-safe-sync-service.md` registra backlog
+de inbox ainda nao projetado e coordena push/pull/merge com recuperacao apos
+reinicio. Nenhum timer ou servico sera habilitado nesta sessao.
+
+**Evidencia da sessao 8 (2026-11-30)**: oito testes focados de journal/servico
+e 53 testes combinados de sincronizacao/chat passaram. O gate completo passou
+462 testes com 87% de cobertura, Ruff, mypy em 64 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. A migracao do journal 1 para 2 preserva o
+backlog; relay indisponivel e escrita incerta do marcador nao duplicam nem
+perdem a projecao. Nenhum runtime, timer, endpoint ou banco operacional foi
+alterado.
+
+**Sessao 9 concluida**:
+`docs/planning/TASK-074-session-09-pairing-coordinator.md` serializa a aprovacao
+local de um artefato de pareamento ja verificado, persiste uma intencao minima
+de recuperacao e consome o convite somente depois de a chave publica confiavel
+estar duravel. CLI, GUI e transporte dos artefatos continuam desabilitados.
+
+**Evidencia da sessao 9 (2026-11-30)**: 21 testes focados de coordenador,
+pareamento e identidade passaram. O gate completo passou 470 testes com 87%
+de cobertura, Ruff, mypy em 65 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. Falhas injetadas antes e depois da evidencia de replay
+foram recuperadas sem trocar chaves ou reativar identidade revogada. Nenhum
+dispositivo real, endpoint ou runtime foi alterado.
+
+**Sessao 10 concluida**:
+`docs/planning/TASK-074-session-10-durable-relay-repository.md` implementa o
+adaptador SQLite duravel do port do relay, com quota atomica, retencao,
+reinicio e validacao fail-closed. HTTP, TLS e credenciais de dispositivo
+continuam em uma camada posterior.
+
+**Evidencia da sessao 10 (2026-11-30)**: seis testes do repositorio duravel e
+20 testes combinados de relay/engine/servico passaram. O gate completo passou
+476 testes com 87% de cobertura, Ruff, mypy em 66 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. Duas instancias SQLite concorrentes
+respeitaram quota um; reinicio, ack, retencao e deteccao de adulteracao foram
+validados somente em bancos temporarios privados.
+
+**Sessao 11 concluida**:
+`docs/planning/TASK-074-session-11-relay-device-credentials.md` adiciona o
+registro duravel de credenciais bearer aleatorias por dispositivo, sem
+armazenar tokens em texto claro. O adaptador HTTP continua desabilitado.
+
+**Evidencia da sessao 11 (2026-11-30)**: seis testes focados de credenciais e
+18 testes combinados de credenciais/relay passaram. O gate completo passou 482
+testes com 87% de cobertura, Ruff, mypy em 67 arquivos-fonte, sintaxe shell,
+build de sdist/wheel e diff. Emissao concorrente preservou uma unica credencial
+ativa; autenticacao, rotacao, revogacao, reinicio e adulteracao foram validados
+somente em bancos temporarios privados. Nenhum token de producao, listener ou
+recurso externo foi criado.
+
+**Sessao 12 concluida**:
+`docs/planning/TASK-074-session-12-authenticated-http-relay.md` adiciona uma
+aplicacao WSGI pequena, autenticacao bearer, JSON limitado e rate limits
+duraveis por dispositivo. Nenhum listener, certificado, endpoint hospedado ou
+credencial real sera criado nesta sessao.
+
+**Evidencia da sessao 12 (2026-11-30)**: seis testes focados de HTTP/rate limit
+e 24 testes combinados do relay passaram. O gate completo passou 488 testes
+com 87% de cobertura, Ruff, mypy em 69 arquivos-fonte, sintaxe shell, build de
+sdist/wheel e diff. O E2E WSGI em processo usou apenas bancos e identidades
+temporarios; nenhum socket, endpoint, credencial real ou requisicao externa foi
+criado.
+
+**Sessao 13 concluida**:
+`docs/planning/TASK-074-session-13-https-relay-client.md` implementa o transport
+HTTPS local com CA do sistema, redirects proibidos, respostas limitadas e
+schemas estritos. O E2E sera em processo e nao acessara rede externa.
+
+**Evidencia da sessao 13 (2026-11-30)**: seis testes focados do cliente e 20
+testes combinados de HTTP/engine/servico passaram. O gate completo passou 494
+testes com 87% de cobertura, Ruff, mypy em 70 arquivos-fonte, sintaxe shell,
+build de sdist/wheel e diff. O E2E cliente-WSGI usou bridge em processo e bancos
+temporarios privados; nenhuma consulta DNS ou requisicao de rede foi realizada.
+
+**Sessao 14 concluida**:
+`docs/planning/TASK-074-session-14-secure-relay-provisioning.md` adiciona um
+perfil de relay local criptografado, provisionamento humano por CLI e uma
+factory que monta os componentes existentes sem executar rede. Sincronizacao
+automatica, endpoint real e credenciais de producao continuam desabilitados.
+
+**Evidencia da sessao 14 (2026-12-10)**: 14 testes focados e 62 testes
+combinados passaram. O gate completo passou 508 testes com 87% de cobertura,
+Ruff, mypy em 73 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. O
+CLI base foi importado em subprocesso com `cryptography` bloqueado; somente
+caminhos temporarios e credenciais sinteticas foram usados, sem rede ou runtime
+operacional.
+
+**Sessao 15 concluida**:
+`docs/planning/TASK-074-session-15-operational-pairing-cli.md` expoe identidade,
+convite, aceite, comparacao humana, aprovacao mutua, recuperacao e revogacao
+local por uma CLI offline. Criar artefatos nao concede confianca, e nenhum
+transporte ou sincronizacao automatica sera habilitado nesta sessao.
+
+**Evidencia da sessao 15 (2026-12-10)**: 30 testes focados passaram, incluindo
+um fluxo CLI com duas identidades temporarias, codigo incorreto sem confianca,
+aprovacao mutua, listagem sanitizada e revogacao local. O gate completo passou
+514 testes com 87% de cobertura, Ruff, mypy em 74 arquivos-fonte, sintaxe
+shell, build de sdist/wheel e diff. Nenhuma rede ou base operacional foi usada.
+
+**Sessao 16 concluida em codigo; E2E real pendente**:
+`docs/planning/TASK-074-session-16-bounded-discord-backfill.md` implementa uma
+recuperacao opt-in de ate 1.000 mensagens recentes. O parser aceita somente o
+canal, webhook, worker, agente e gramaticas exatas do monitor; respostas humanas
+precisam ser permitidas, diretas e posteriores a uma pergunta marcada. A
+execucao real exige `--authorize-once` e nunca despacha a resposta ao Codex.
+
+**Evidencia da sessao 16 (2026-12-10)**: 44 testes focados e seis subtestes
+passaram. O gate completo passou 521 testes com 87% de cobertura, Ruff, mypy em
+75 arquivos-fonte, sintaxe shell, build de sdist/wheel e diff. A matriz isolada
+passou os mesmos 521 testes em Python 3.10, 3.11 e 3.12 com as dependencias
+declaradas. Somente fixtures, bancos temporarios e clientes simulados foram
+usados; nenhuma leitura Discord ou escrita no banco operacional foi executada.
+Depois do commit funcional `9b3e550`, o bundle canonico `0.15.2` foi construido
+em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
+diretorio temporario local e nao foi publicado nem instalado.
+
+**Evidencia E2E real da sessao 16 (2026-12-10)**: depois de autorizacao
+explicita, o dry-run confirmou projeto, worker de origem, agente e sessao Codex
+exata sem acessar Discord ou SQLite. A unica leitura autorizada examinou 18
+mensagens recentes: uma satisfez todas as fronteiras e foi importada; 17 foram
+ignoradas. A inspecao SQLite em modo somente leitura confirmou `quick_check`
+integro, conversa vinculada ao worker e sessao exatos e uma nova mensagem de
+agente com `transport=discord`, `state=received`, correlacao
+`discord_backfill`, `discord_state=received` e IDs externos presentes. O texto
+nao foi exibido e nenhuma resposta recuperada foi entregue ao Codex.
+
+**Sessao 17 em andamento**:
+`docs/planning/TASK-074-session-17-operational-sync-cli.md` expoe o enfileiramento
+de uma mensagem exata e um ciclo limitado de push/pull/merge. As operacoes reais
+exigirao autorizacao por invocacao e nao habilitarao servico em segundo plano.
+
+**Evidencia da sessao 17 (2026-12-10)**: 23 testes focados de operacoes, CLI,
+runtime, servico, pareamento e relay passaram; o subconjunto final de 15 testes
+passou depois dos ultimos ajustes. O gate completo passou 529 testes com 87% de
+cobertura, Ruff, mypy em 76 arquivos-fonte, sintaxe shell, build de sdist/wheel
+e diff. O dry-run no runtime real confirmou, sem rede ou escrita, que identidade,
+peers, perfil do relay e journal ainda nao foram provisionados neste computador.
+O E2E fisico depende desses artefatos, de um segundo Linux e de um relay TLS.
+Depois do commit funcional `da862a3`, o bundle canonico `0.15.2` foi construido
+em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
+diretorio temporario local e nao foi publicado nem instalado.
+
+**Sessao 18 concluida em codigo; E2E fisico pendente**:
+`docs/planning/TASK-074-session-18-termux-relay-readiness.md` reconhece
+Ubuntu-on-Termux como segundo dispositivo fisico Linux-capable apenas para os
+gates de identidade, pareamento, transporte criptografado, reinicio, duplicata
+e revogacao. A sessao adiciona preflight sanitizado, factory WSGI e
+administracao limitada das credenciais; listener, TLS e o E2E fisico continuam
+gates externos separados.
+
+**Evidencia da sessao 18 (2026-12-10)**: 14 testes focados passaram. O gate
+completo passou 543 testes com 87% de cobertura, Ruff, mypy em 79 arquivos de
+fonte, sintaxe shell, build de sdist/wheel e diff. O preflight real confirmou
+que o Python de desenvolvimento deste Linux Mint suporta sincronizacao; o
+runtime instalado 0.15.2 ainda reporta `cryptography_missing` e precisa receber
+o extra `sync` antes do E2E. Nenhuma identidade, peer, credencial de producao,
+listener, endpoint ou requisicao de rede foi criada.
+
+A matriz local passou os 543 testes no Python 3.10; o Python 3.11 do host nao
+possuia o extra opcional `cryptography`, mas uma venv isolada com as
+dependencias `dev` declaradas passou os mesmos 543 testes. O gate completo em
+Python 3.12 tambem passou. Portanto, a falha inicial da matriz foi classificada
+como dependencia ausente no interpretador do host, nao regressao do codigo.
+
 ### Task 073 - Distribuicao APT e PPA
 
 **Prioridade**: Alta

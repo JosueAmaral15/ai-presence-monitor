@@ -24,7 +24,7 @@ def automation_session_fingerprint(worker_id: str, session_id: str) -> str:
     payload = f"{worker_id}\0{session_id}".encode()
     return hashlib.sha256(payload).hexdigest()
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 SQLITE_BUSY_TIMEOUT_SECONDS = 30.0
 SQLITE_BUSY_TIMEOUT_MS = int(SQLITE_BUSY_TIMEOUT_SECONDS * 1000)
 REQUIRED_TABLES = frozenset(
@@ -35,6 +35,7 @@ REQUIRED_TABLES = frozenset(
         "remote_questions",
         "agent_conversations",
         "agent_messages",
+        "agent_sync_imports",
         "observer_state",
         "automation_dispatch_audit",
         "diagnostic_evidence",
@@ -46,10 +47,12 @@ REQUIRED_TABLES = frozenset(
     }
 )
 REQUIRED_TABLES_BY_SCHEMA = {
-    1: REQUIRED_TABLES - {"agent_conversations", "agent_messages"},
-    2: REQUIRED_TABLES,
-    3: REQUIRED_TABLES - {"automation_dispatch_audit"},
-    4: REQUIRED_TABLES,
+    1: REQUIRED_TABLES
+    - {"agent_conversations", "agent_messages", "agent_sync_imports"},
+    2: REQUIRED_TABLES - {"agent_sync_imports"},
+    3: REQUIRED_TABLES - {"automation_dispatch_audit", "agent_sync_imports"},
+    4: REQUIRED_TABLES - {"agent_sync_imports"},
+    5: REQUIRED_TABLES,
 }
 
 
@@ -458,6 +461,34 @@ class PresenceStore:
                 """
                 CREATE INDEX IF NOT EXISTS idx_agent_messages_conversation_time
                 ON agent_messages(conversation_id, created_at DESC, message_id DESC)
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS agent_sync_imports (
+                    record_id TEXT PRIMARY KEY,
+                    origin_device_id TEXT NOT NULL,
+                    source_conversation_id TEXT NOT NULL,
+                    source_message_id TEXT NOT NULL,
+                    source_transport TEXT NOT NULL,
+                    source_correlation_kind TEXT,
+                    source_correlation_id TEXT,
+                    local_conversation_id TEXT NOT NULL,
+                    local_message_id TEXT NOT NULL UNIQUE,
+                    imported_at REAL NOT NULL,
+                    FOREIGN KEY (local_conversation_id)
+                        REFERENCES agent_conversations(conversation_id)
+                        ON DELETE RESTRICT,
+                    FOREIGN KEY (local_message_id)
+                        REFERENCES agent_messages(message_id)
+                        ON DELETE RESTRICT
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_agent_sync_imports_origin
+                ON agent_sync_imports(origin_device_id, imported_at DESC)
                 """
             )
             conn.execute(
@@ -1403,6 +1434,21 @@ class PresenceStore:
             row = conn.execute(
                 "SELECT * FROM agent_messages WHERE message_id = ?",
                 (message_id,),
+            ).fetchone()
+        return self._row_to_agent_message(row) if row else None
+
+    def get_agent_message_by_correlation(
+        self,
+        correlation_kind: str,
+        correlation_id: str,
+    ) -> AgentMessage | None:
+        with self.session() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM agent_messages
+                WHERE correlation_kind = ? AND correlation_id = ?
+                """,
+                (correlation_kind, correlation_id),
             ).fetchone()
         return self._row_to_agent_message(row) if row else None
 

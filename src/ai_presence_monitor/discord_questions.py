@@ -265,6 +265,31 @@ class DiscordQuestionClient:
         }
         return sorted(unique.values(), key=lambda item: int(item["id"]))
 
+    def fetch_recent_messages(self, *, limit: int) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 1000:
+            raise DiscordQuestionError(
+                "O backfill do Discord exige um limite entre 1 e 1000."
+            )
+        collected: list[dict[str, Any]] = []
+        before: str | None = None
+        while len(collected) < limit:
+            page_limit = min(100, limit - len(collected))
+            query: dict[str, str | int] = {"limit": page_limit}
+            if before is not None:
+                query["before"] = before
+            page = self._fetch_message_page(query)
+            collected.extend(page)
+            page_ids = _message_ids(page)
+            if len(page) < page_limit or not page_ids:
+                break
+            before = min(page_ids, key=int)
+        unique = {
+            item["id"]: item
+            for item in collected
+            if isinstance(item.get("id"), str) and item["id"].isdigit()
+        }
+        return sorted(unique.values(), key=lambda item: int(item["id"]))
+
     def _fetch_message_page(
         self,
         query: dict[str, str | int],

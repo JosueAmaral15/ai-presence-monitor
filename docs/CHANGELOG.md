@@ -2,6 +2,19 @@
 
 ## Unreleased - v0.15.2
 
+- Added explicitly authorized `enqueue-sync-message` and `sync-once` commands
+  for exact-message encrypted outbox creation and one bounded push/pull/merge
+  cycle, with sanitized output and no automatic background activation.
+- Prevented synchronized imports from being forwarded again and retained
+  idempotence across repeated queue and transfer attempts.
+
+- Added an explicitly authorized, bounded Discord chat backfill command that
+  imports only strict monitor webhook markers and allowlisted direct replies
+  into one exact local conversation, idempotently by Discord message ID.
+- Kept Discord recovery separate from live Codex input: dry-run performs no
+  network or database access, and recovered human replies are never dispatched
+  automatically.
+
 - Added policy-oriented Debian source metadata, deterministic unsigned source
   artifacts and a clean source-built package path for Launchpad PPA staging.
 - Added an APT/PPA runbook covering Ubuntu and Linux Mint series, OpenPGP

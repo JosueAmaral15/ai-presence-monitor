@@ -1,5 +1,153 @@
 # Decisions
 
+## 2026-11-30 - Merge remote chat as an additive local projection
+
+**Decision**: validated remote records create new local `sync` messages and a
+schema-5 provenance mapping. They never overwrite local messages, inherit
+native delivery state or reuse source correlation as a local dispatch key.
+
+**Reason**:
+
+- a synchronized copy must appear in the existing chat UI and history;
+- source Discord/Codex evidence belongs to the origin device and may be stale;
+- one record ID must map to one immutable local projection;
+- preserving source provenance separately supports audit without granting
+  execution authority.
+
+**Consequence**: schema downgrade is unsupported and destructive rollback is
+forbidden. Disabling synchronization leaves imported chat copies intact. A
+future service will call the merger for newly imported records, but it must not
+turn those records into AI input without a separate human-authorized action.
+
+## 2026-11-30 - Import encrypted records before relay acknowledgement
+
+**Decision**: inbound synchronization commits the encrypted inbox envelope
+before acknowledging the relay. A duplicate local import after an uncertain
+ack is durable evidence that the engine may retry acknowledgement without
+decrypting or importing the message again.
+
+**Reason**:
+
+- acknowledging first can permanently lose a message after a local crash;
+- retrying an uncertain upload or ack is unavoidable on real networks;
+- record and recipient idempotency already make at-least-once delivery safe;
+- transport completion must stay distinct from chat merge and AI processing.
+
+**Consequence**: the engine may return no newly imported record while still
+acknowledging one duplicate after recovery. A future service must persist its
+pagination progress conservatively and surface poison envelopes without
+automatically acknowledging them.
+
+## 2026-11-30 - Keep relay policy independent from hosting provider
+
+**Decision**: the ciphertext relay is a policy service behind a repository
+protocol. HTTP/TLS authentication supplies a verified device ID; durable
+storage atomically enforces recipient quota and insertion. The core exposes
+upload, recipient-scoped pull, acknowledgement and retention purge only.
+
+**Reason**:
+
+- Vercel, another serverless platform or a conventional service may require
+  different durable databases;
+- authorization and quota rules must remain identical across adapters;
+- an untrusted relay does not need decryption keys or chat schema knowledge;
+- atomic capacity enforcement prevents concurrent uploads from bypassing
+  recipient quota.
+
+**Consequence**: the in-memory repository is test-only. Production still
+requires a TLS HTTP adapter, high-entropy credential issuance, a transactional
+managed repository, abuse controls, observability without payload logging and
+deployment validation. Relay acknowledgement remains transport evidence only.
+
+## 2026-11-30 - Keep synchronization state in a ciphertext journal
+
+**Decision**: synchronization uses a dedicated private SQLite journal rather
+than adding outbox/inbox state to the operational presence database. The base
+chat record contains immutable message data, source transport and correlation;
+mutable delivery status and Discord external IDs are excluded.
+
+**Reason**:
+
+- copying or coupling the live presence database would increase corruption and
+  migration risk;
+- deterministic record IDs require one canonical payload for the lifetime of a
+  message;
+- Discord and Codex delivery evidence can change after message creation;
+- storing envelopes instead of imported plaintext preserves the E2EE boundary
+  in offline queues.
+
+**Consequence**: the future merge coordinator decrypts validated inbox records
+and projects them into a local read model idempotently. Discord links and other
+mutable provenance become separate immutable event types. Journal upload state
+is transport evidence only and does not prove remote import or AI processing.
+
+## 2026-11-30 - Pair devices through explicit mutual approval
+
+**Decision**: device enrollment uses a short-lived signed bearer invitation,
+a human-compared safety code and a receiver-signed acceptance bound to the
+invitation secret. Pairing identifiers are consumed in a private replay
+ledger. Pairing does not inherit continuation or remote-input authorization.
+
+**Reason**:
+
+- a shared long-lived password cannot identify or revoke individual devices;
+- a self-signature proves artifact integrity but not the identity of a new
+  device, so an independent safety-code comparison remains mandatory;
+- a signed acceptance proves control of the receiver identity while the HMAC
+  proves possession of the invitation;
+- replay state must survive process restarts.
+
+**Consequence**: this phase exposes pure artifacts and persistence primitives,
+not a user-facing pairing command. The future coordinator must obtain explicit
+approval on both devices and serialize trusted-peer and replay-ledger writes.
+Until that coordinator and a two-device E2E pass exist, pairing is not an
+operational product feature.
+
+## 2026-11-30 - Encrypt device identity separately from chat and configuration
+
+**Decision**: private synchronization keys use a dedicated, versioned,
+passphrase-encrypted file with atomic creation and mode `0600`. Approved peer
+public keys use a separate revocable registry. Neither belongs in SQLite,
+`.env`, `control.json` or the repository.
+
+**Reason**:
+
+- the chat database is routinely backed up and inspected and must not become a
+  credential store;
+- a passphrase-encrypted export is portable across the currently supported
+  Linux computers without making a desktop keyring mandatory;
+- public peer identity, approval and revocation need independent lifecycle and
+  audit semantics;
+- refusing replacement protects encrypted history from accidental key loss.
+
+**Consequence**: unattended background synchronization will require an
+explicit unlock strategy in a later phase. The current component does not read
+passphrases from environment variables or command arguments, and no runtime
+service uses the keystore yet.
+
+## 2026-11-30 - Synchronize explicit chat records, not live application data
+
+**Decision**: cross-device chat uses immutable, recipient-specific,
+end-to-end-encrypted envelopes. Local SQLite remains a cache and delivery
+ledger. An untrusted relay may route ciphertext but cannot receive message,
+project, worker or session plaintext. Discord is a bounded recovery adapter for
+monitor-owned markers, not the canonical database.
+
+**Reason**:
+
+- copying SQLite or `.codex` risks corruption, conflicts and credential leaks;
+- a second computer must recover messages created while it was offline;
+- one shared password does not provide device revocation or sender authenticity;
+- mobile clients need the same conversation contract without pretending they
+  can execute desktop automation locally.
+
+**Consequence**:
+
+Every device requires an approved encryption and signing identity. Messages
+are append-only and idempotent. Pairing, relay deployment and mobile clients
+are separate gates. Phase 1 proves only the cryptographic contract; it does not
+claim a hosted or two-device E2E service.
+
 ## 2026-11-15 - Recovery observes provider capacity, not quota window names
 
 **Decision**: expose one Availability Recovery policy per worker profile.
