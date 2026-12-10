@@ -290,6 +290,9 @@ passaram. O gate completo passou 521 testes com 87% de cobertura, Ruff, mypy em
 passou os mesmos 521 testes em Python 3.10, 3.11 e 3.12 com as dependencias
 declaradas. Somente fixtures, bancos temporarios e clientes simulados foram
 usados; nenhuma leitura Discord ou escrita no banco operacional foi executada.
+Depois do commit funcional `9b3e550`, o bundle canonico `0.15.2` foi construido
+em arvore limpa e verificado contra o mesmo commit. O artefato permaneceu em
+diretorio temporario local e nao foi publicado nem instalado.
 
 ### Task 073 - Distribuicao APT e PPA
 
