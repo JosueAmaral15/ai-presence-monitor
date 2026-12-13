@@ -5,6 +5,8 @@ import sqlite3
 import sys
 from dataclasses import replace
 from datetime import datetime
+from importlib.resources import files
+from pathlib import Path
 from typing import Any
 
 from .agent_chat import (
@@ -81,6 +83,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     check_only: bool = False,
     chat_check_only: bool = False,
     preferences_check_only: bool = False,
+    screenshot_path: Path | None = None,
 ) -> int:
     ensure_runtime_enabled(
         experimental_windows_enabled=config.experimental_windows_enabled,
@@ -118,10 +121,47 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             "PySide6 nao esta instalado. Instale ai-presence-monitor[tray]."
         ) from exc
 
+    def application_icon() -> QIcon:
+        try:
+            payload = files("ai_presence_monitor").joinpath(
+                "assets/ai-presence-monitor.png"
+            ).read_bytes()
+            pixmap = QPixmap()
+            if pixmap.loadFromData(payload):
+                return QIcon(pixmap)
+        except (FileNotFoundError, OSError, TypeError):
+            pass
+        themed = QIcon.fromTheme("system-run")
+        if not themed.isNull():
+            return themed
+        pixmap = QPixmap(32, 32)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(QColor("#16836b"))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(2, 2, 28, 28)
+        painter.setPen(QColor("white"))
+        font = painter.font()
+        font.setBold(True)
+        font.setPixelSize(17)
+        painter.setFont(font)
+        painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, "AI")
+        painter.end()
+        return QIcon(pixmap)
+
     existing_app = QApplication.instance()
     owned_app = existing_app is None
     app: Any = QApplication(sys.argv[:1]) if owned_app else existing_app
     app.setApplicationName("AI Presence Monitor")
+    app_icon = application_icon()
+    app.setWindowIcon(app_icon)
+
+    def configure_dialog_window(dialog: QDialog) -> None:
+        dialog.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
+        dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        dialog.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, True)
+        dialog.setWindowIcon(app_icon)
     app.setQuitOnLastWindowClosed(False)
     if (
         not QSystemTrayIcon.isSystemTrayAvailable()
@@ -156,6 +196,10 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
 
     def profile_combo(configured: str | None = None) -> QComboBox:
         combo = QComboBox()
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(24)
         combo.addItem("Global defaults", None)
         configured_index = 0
         workers = {worker.worker_id: worker for worker in presence_store.list_workers()}
@@ -210,6 +254,10 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         profile_id: str | None = None,
     ) -> QComboBox:
         combo = QComboBox()
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(24)
         populate_session_combo(combo, configured, profile_id)
         return combo
 
@@ -366,6 +414,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             settings = load_settings(selected_profile(self.profile))
             self._original = settings
             self.setWindowTitle("AI Presence Monitor")
+            configure_dialog_window(self)
             self.setMinimumSize(560, 620)
             layout = QVBoxLayout(self)
             title = QLabel("Automation controls")
@@ -664,6 +713,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             settings = load_settings(selected_profile(self.profile))
             self.settings = settings
             self.setWindowTitle("Agent chat")
+            configure_dialog_window(self)
             self.setMinimumSize(620, 620)
             layout = QVBoxLayout(self)
             form = QFormLayout()
@@ -857,26 +907,6 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.message.clear()
             self._refresh()
 
-    def icon() -> QIcon:
-        themed = QIcon.fromTheme("system-run")
-        if not themed.isNull():
-            return themed
-        pixmap = QPixmap(32, 32)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(pixmap)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(QColor("#16836b"))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawEllipse(2, 2, 28, 28)
-        painter.setPen(QColor("white"))
-        font = painter.font()
-        font.setBold(True)
-        font.setPixelSize(17)
-        painter.setFont(font)
-        painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, "AI")
-        painter.end()
-        return QIcon(pixmap)
-
     def _scheduled_status(settings: ControlSettings) -> str:
         if settings.scheduled_prompt_enabled and settings.scheduled_prompt_due_at:
             due = datetime.fromtimestamp(settings.scheduled_prompt_due_at).astimezone()
@@ -944,7 +974,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             profile_id="preferences-check",
             remove_callback=lambda _editor: None,
         )
-        preferences_dialog.show()
+        preferences_dialog.showMaximized()
         app.processEvents()
         labels = tuple(
             preferences_dialog.tabs.tabText(index)
@@ -956,6 +986,12 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         )
         if (
             not preferences_dialog.isVisible()
+            or not preferences_dialog.isMaximized()
+            or preferences_dialog.windowIcon().isNull()
+            or not (
+                preferences_dialog.windowFlags()
+                & Qt.WindowType.WindowMaximizeButtonHint
+            )
             or labels != ("Controls", "Prompt rules", "Availability recovery")
             or preferences_dialog.availability_text.maxLength()
             != MAX_SCHEDULED_PROMPT_TEXT_LENGTH
@@ -976,6 +1012,12 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             raise TrayUnavailableError(
                 "a janela de preferencias nao passou na verificacao visual."
             )
+        if screenshot_path is not None:
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            if not preferences_dialog.grab().save(str(screenshot_path)):
+                raise TrayUnavailableError(
+                    "nao foi possivel salvar a captura de preferencias."
+                )
         print(
             "Preferencias construidas com Controls, Prompt rules e "
             "Availability recovery."
@@ -988,15 +1030,25 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
 
     if chat_check_only:
         dialog = MessageDialog()
-        dialog.show()
+        dialog.showMaximized()
         app.processEvents()
-        if not dialog.isVisible() or dialog.transcript.minimumHeight() < 300:
+        if (
+            not dialog.isVisible()
+            or not dialog.isMaximized()
+            or dialog.windowIcon().isNull()
+            or not (dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
+            or dialog.transcript.minimumHeight() < 300
+        ):
             dialog.close()
             if owned_app:
                 app.quit()
             raise TrayUnavailableError(
                 "a janela de chat nao passou na verificacao visual."
             )
+        if screenshot_path is not None:
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            if not dialog.grab().save(str(screenshot_path)):
+                raise TrayUnavailableError("nao foi possivel salvar a captura do chat.")
         print(
             "Chat da bandeja construido com seletores, historico, compositor e envio."
         )
@@ -1005,7 +1057,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             app.quit()
         return 0
 
-    tray = QSystemTrayIcon(icon(), app)
+    tray = QSystemTrayIcon(app_icon, app)
     tray.setToolTip("AI Presence Monitor")
     menu = QMenu()
     automation_action = QAction("Enable task automation (global default)", menu)
@@ -1252,6 +1304,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--check-chat", action="store_true")
     parser.add_argument("--check-preferences", action="store_true")
+    parser.add_argument("--screenshot", type=Path)
     return parser
 
 
@@ -1263,6 +1316,7 @@ def main(argv: list[str] | None = None) -> None:
             check_only=args.check,
             chat_check_only=args.check_chat,
             preferences_check_only=args.check_preferences,
+            screenshot_path=args.screenshot,
         )
     except (
         ControlError,

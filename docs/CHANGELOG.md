@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased - v0.15.2
+## Unreleased - v0.15.3
+
+- Added a packaged AI Presence Monitor icon and standard minimize, maximize and
+  close controls to the Preferences and Agent Chat windows.
+- Added explicit `start-task`, metadata-only `set-task` and read-only
+  `task-status` commands so agents can register and verify the Automation
+  Controls label without fabricating activity.
+- Aligned the candidate version with schema 5 so it cannot be confused with the
+  installed schema-4 v0.15.2 runtime.
+
+## 2026-11-29 - v0.15.2
 
 - Added explicitly authorized `enqueue-sync-message` and `sync-once` commands
   for exact-message encrypted outbox creation and one bounded push/pull/merge

@@ -81,10 +81,10 @@ checkout do AI Presence Monitor.
 ## Maquina de Estados
 
 ```text
-idle --start--> active --hooks/touch--> active --finish--> idle
+idle --start-task--> active --hooks/touch--> active --finish--> idle
 ```
 
-`PRESENCE_CODEX_AUTO_START=false` exige `start` explicito. Isso impede que
+`PRESENCE_CODEX_AUTO_START=false` exige `start-task` explicito. Isso impede que
 qualquer evento incidental do Codex reative um worker encerrado.
 
 ### 1. Inicio
@@ -92,15 +92,33 @@ qualquer evento incidental do Codex reative um worker encerrado.
 Execute uma vez depois de aceitar a tarefa:
 
 ```bash
-ai-presence start \
+ai-presence start-task \
   --project "$PROJECT" \
   --protocol protocol2 \
   --task "$TASK" \
   --message "Codex iniciou a tarefa"
 ```
 
-`start` registra o worker e publica no canal de ponto. Nao repita `start` como
-heartbeat.
+`start-task` exige o rotulo, registra o worker e publica no canal de ponto. Em
+seguida, confirme o estado que alimenta **Automation Controls**:
+
+```bash
+ai-presence task-status --project "$PROJECT" --json
+```
+
+O resultado deve mostrar o `task` esperado, `status=active` e
+`automation_profile_visible=true`. Nao repita `start-task` como heartbeat. Se o
+rotulo estiver incorreto, corrija-o sem gerar atividade artificial:
+
+```bash
+ai-presence set-task \
+  --project "$PROJECT" \
+  --task "$TASK" \
+  --message "rotulo da tarefa corrigido"
+```
+
+`set-task` preserva os relogios de sinal/atividade, alertas, status e ultima
+mensagem; ele grava somente o novo rotulo e um evento de auditoria.
 
 ### 2. Durante o Trabalho
 

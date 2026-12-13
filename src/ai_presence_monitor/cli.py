@@ -92,7 +92,13 @@ from .remote_questions import (
     observe_discord_replies_once,
     retry_answer_dispatch,
 )
-from .store import SCHEMA_VERSION, PresenceStore, WorkerState, inspect_schema
+from .store import (
+    MAX_TASK_LABEL_LENGTH,
+    SCHEMA_VERSION,
+    PresenceStore,
+    WorkerState,
+    inspect_schema,
+)
 from .sync_errors import SyncConfigurationError
 from .systemd_service import (
     install_reply_observer_service,
@@ -129,6 +135,7 @@ DISABLED_RUNTIME_SAFE_COMMANDS = frozenset(
         "status",
         "stop-alarm",
         "sync-device-preflight",
+        "task-status",
         "uninstall-background-service",
         "uninstall-codex-hook",
         "uninstall-reply-observer-service",
@@ -202,6 +209,31 @@ def _identity(args: argparse.Namespace, config: AppConfig) -> tuple[str, str, st
     protocol = args.protocol or config.default_protocol
     get_protocol(protocol)
     return worker_id, computer, ia_name, protocol
+
+
+def _current_project_task_identity(
+    args: argparse.Namespace,
+    config: AppConfig,
+) -> tuple[str, str, str, str, Path]:
+    current_project = Path.cwd().resolve()
+    requested_project = (
+        getattr(args, "project", None) or current_project
+    ).expanduser().resolve()
+    if requested_project != current_project:
+        raise ValueError(
+            "Task commands can only target the current project directory."
+        )
+    computer = getattr(args, "computer", None) or config.computer_name
+    ia_name = getattr(args, "ai", None) or config.codex_ai_name
+    protocol = getattr(args, "protocol", None) or config.default_protocol
+    get_protocol(protocol)
+    base_worker_id = config.codex_worker_id or f"{computer}:{ia_name}"
+    worker_id = scoped_worker_id(
+        base_worker_id,
+        "project",
+        project_path=requested_project,
+    )
+    return worker_id, computer, ia_name, protocol, requested_project
 
 
 def _current_chat_identity(
@@ -450,9 +482,95 @@ def _record_event(args: argparse.Namespace, config: AppConfig, event_type: str) 
 
     print(
         f"{event_type}: worker={worker.worker_id} protocolo={worker.protocol} "
-        f"status={worker.status} db={config.db_path}"
+        f"status={worker.status} task={worker.current_task or '-'} db={config.db_path}"
     )
     return 0
+
+
+def _start_task(args: argparse.Namespace, config: AppConfig) -> int:
+    worker_id, computer, ia_name, protocol, project = _current_project_task_identity(
+        args,
+        config,
+    )
+    task = args.task.strip()
+    if not task or len(task) > MAX_TASK_LABEL_LENGTH:
+        raise ValueError(
+            f"Task label must contain 1..{MAX_TASK_LABEL_LENGTH} characters."
+        )
+    message = args.message or "task started with an explicit project label"
+    store = PresenceStore(config.db_path)
+    worker = store.record_event(
+        worker_id=worker_id,
+        computer=computer,
+        ia_name=ia_name,
+        protocol=protocol,
+        event_type="start",
+        message=message,
+        task=task,
+    )
+    try:
+        Notifier(config, dry_run=args.dry_run).send_point("start", worker, message)
+    except NotificationError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(
+        "start-task: "
+        f"worker={worker.worker_id} task={worker.current_task} status={worker.status} "
+        f"project={project} automation_profile_visible=true"
+    )
+    return 0
+
+
+def _set_task(args: argparse.Namespace, config: AppConfig) -> int:
+    worker_id, _, _, _, project = _current_project_task_identity(args, config)
+    worker = PresenceStore(config.db_path).update_task_label(
+        worker_id=worker_id,
+        task=args.task,
+        message=args.message or "task label corrected without activity",
+    )
+    print(
+        "set-task: "
+        f"worker={worker.worker_id} task={worker.current_task} status={worker.status} "
+        f"project={project} activity_recorded=false "
+        "automation_profile_visible=true"
+    )
+    return 0
+
+
+def _task_status(args: argparse.Namespace, config: AppConfig) -> int:
+    worker_id, _, _, _, project = _current_project_task_identity(args, config)
+    worker = PresenceStore(config.db_path).get_worker(worker_id)
+    payload: dict[str, object] = {
+        "project": str(project),
+        "worker_id": worker_id,
+        "registered": worker is not None,
+        "automation_profile_visible": worker is not None,
+    }
+    if worker is not None:
+        payload.update(
+            {
+                "task": worker.current_task,
+                "status": worker.status,
+                "protocol": worker.protocol,
+                "last_signal_at": worker.last_signal_at,
+                "last_activity_at": worker.last_activity_at,
+            }
+        )
+    if args.json:
+        print(json.dumps(payload, sort_keys=True))
+    elif worker is None:
+        print(
+            f"task-status: worker={worker_id} project={project} registered=false "
+            "automation_profile_visible=false"
+        )
+    else:
+        print(
+            "task-status: "
+            f"worker={worker.worker_id} task={worker.current_task or '-'} "
+            f"status={worker.status} protocol={worker.protocol} project={project} "
+            "automation_profile_visible=true"
+        )
+    return 0 if worker is not None else 1
 
 
 def _check_once(
@@ -1832,6 +1950,41 @@ def build_parser() -> argparse.ArgumentParser:
     start_parser.set_defaults(
         func=lambda args, config: _record_event(args, config, "start")
     )
+
+    start_task_parser = subparsers.add_parser(
+        "start-task",
+        help="Inicia a tarefa atual com rotulo obrigatorio e perfil verificavel.",
+    )
+    start_task_parser.add_argument("--project", type=Path)
+    start_task_parser.add_argument("--computer")
+    start_task_parser.add_argument("--ai")
+    start_task_parser.add_argument("--protocol", choices=sorted(PROTOCOLS))
+    start_task_parser.add_argument("--task", required=True)
+    start_task_parser.add_argument("--message")
+    start_task_parser.set_defaults(func=lambda args, config: _start_task(args, config))
+
+    set_task_parser = subparsers.add_parser(
+        "set-task",
+        help="Corrige somente o rotulo da tarefa ativa do projeto corrente.",
+    )
+    set_task_parser.add_argument("--project", type=Path)
+    set_task_parser.add_argument("--computer")
+    set_task_parser.add_argument("--ai")
+    set_task_parser.add_argument("--protocol", choices=sorted(PROTOCOLS))
+    set_task_parser.add_argument("--task", required=True)
+    set_task_parser.add_argument("--message")
+    set_task_parser.set_defaults(func=lambda args, config: _set_task(args, config))
+
+    task_status_parser = subparsers.add_parser(
+        "task-status",
+        help="Confirma tarefa e visibilidade no Automation Controls.",
+    )
+    task_status_parser.add_argument("--project", type=Path)
+    task_status_parser.add_argument("--computer")
+    task_status_parser.add_argument("--ai")
+    task_status_parser.add_argument("--protocol", choices=sorted(PROTOCOLS))
+    task_status_parser.add_argument("--json", action="store_true")
+    task_status_parser.set_defaults(func=lambda args, config: _task_status(args, config))
 
     heartbeat_parser = subparsers.add_parser(
         "heartbeat", help="Registra ponto de atividade."

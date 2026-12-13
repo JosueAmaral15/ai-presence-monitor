@@ -118,7 +118,7 @@ Dentro do projeto em que a IA trabalha:
 ```bash
 PROJECT="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
 
-ai-presence start \
+ai-presence start-task \
   --project "$PROJECT" \
   --protocol protocol2 \
   --task "Descreva a tarefa atual" \
@@ -127,6 +127,15 @@ ai-presence start \
 
 O Protocolo 2 e o padrao recomendado para agentes de programacao. Inicio e fim
 sao publicos; hooks do Codex registram atividade interna significativa.
+
+Confirme o rotulo mostrado em **Automation Controls**:
+
+```bash
+ai-presence task-status --project "$PROJECT" --json
+```
+
+Se estiver incorreto, use `ai-presence set-task --project "$PROJECT" --task
+"Tarefa correta"`. A correcao altera somente metadados e nao simula atividade.
 
 Ao terminar:
 

@@ -54,12 +54,26 @@ class TrayMessageTests(unittest.TestCase):
                 "--check",
                 "--check-chat",
                 "--check-preferences",
+                "--screenshot",
+                "/tmp/tray.png",
             ]
         )
         self.assertEqual(args.env_file, "/tmp/test.env")
         self.assertTrue(args.check)
         self.assertTrue(args.check_chat)
         self.assertTrue(args.check_preferences)
+        self.assertEqual(args.screenshot, Path("/tmp/tray.png"))
+
+    def test_packaged_application_icon_exists(self) -> None:
+        icon = (
+            Path(__file__).parents[1]
+            / "src"
+            / "ai_presence_monitor"
+            / "assets"
+            / "ai-presence-monitor.png"
+        )
+        self.assertTrue(icon.is_file())
+        self.assertGreater(icon.stat().st_size, 1_000)
 
     def test_local_message_ignores_remote_target(self) -> None:
         client = FakeClient()

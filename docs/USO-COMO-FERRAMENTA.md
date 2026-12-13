@@ -691,15 +691,22 @@ TASK="descricao objetiva do trabalho"
 Execute uma vez:
 
 ```bash
-ai-presence start \
+ai-presence start-task \
   --project "$PROJECT" \
   --protocol protocol2 \
   --task "$TASK" \
   --message "AI-worker iniciou a tarefa"
 ```
 
-Nao use `start` como heartbeat. Com hooks funcionando, nao execute `touch` a
-cada comando.
+Confirme imediatamente o rotulo exibido em **Automation Controls**:
+
+```bash
+ai-presence task-status --project "$PROJECT" --json
+```
+
+Se estiver incorreto, execute `set-task --project "$PROJECT" --task "$TASK"`.
+Essa correcao nao registra atividade. Nao use `start-task` como heartbeat. Com
+hooks funcionando, nao execute `touch` a cada comando.
 
 ### Durante o trabalho
 

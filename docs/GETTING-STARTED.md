@@ -118,7 +118,7 @@ In the project that the AI is working on:
 ```bash
 PROJECT="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
 
-ai-presence start \
+ai-presence start-task \
   --project "$PROJECT" \
   --protocol protocol2 \
   --task "Describe the current task" \
@@ -127,6 +127,15 @@ ai-presence start \
 
 Protocol 2 is the recommended default for coding agents. It records start and
 finish publicly while Codex hooks record meaningful internal activity.
+
+Verify the label shown by **Automation Controls**:
+
+```bash
+ai-presence task-status --project "$PROJECT" --json
+```
+
+If it is wrong, use `ai-presence set-task --project "$PROJECT" --task
+"Correct task"`. This changes metadata only and does not claim new activity.
 
 When the work ends:
 
