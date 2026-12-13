@@ -78,7 +78,7 @@ option.
 - [x] Preferences and Agent Chat expose maximize controls.
 - [x] `start-task`, `set-task` and `task-status` are implemented and tested.
 - [x] AI-worker and human documentation is updated.
-- [ ] Version 0.15.3 artifacts and rollback are verified.
+- [x] Version 0.15.3 artifacts and rollback are verified.
 - [ ] Installed CLI, hooks, services and tray use one schema-5 runtime.
 - [ ] Reply observer is active after alignment.
 - [x] Complete source release gates pass and evidence is recorded.
@@ -103,3 +103,18 @@ Validated on 2026-12-13 from task branch
 This evidence validates the source candidate only. It does not prove that the
 currently installed schema-4 runtime, Codex hooks or user services have been
 upgraded.
+
+## Artifact Evidence
+
+- Clean Linux bundle 0.15.3 verified from commit
+  `aaa605bd174e965aa43e943ffe67098b06a060f1`; its manifest reports
+  `source_dirty=false`, and its wheel contains schema 5 and the packaged icon.
+- Forward wheel SHA-256:
+  `223fa62a7b776e2e1786cfc14a23f2d5ac78880fdff6ec7f0732fef2e923acef`.
+- Rollback wheel built from `origin/main` commit `44353a6`, inspected as version
+  0.15.2 with schema 4. SHA-256:
+  `0bbd11f6b1332719d175d8e225eaba5946e4f6ef43dd950aee4cba53491d271a`.
+- Candidate-side transactional dry-run completed without mutation and returned
+  `would_upgrade` from 0.15.2 to 0.15.3.
+
+The real upgrade still requires one explicit `--authorize-once` execution.

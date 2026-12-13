@@ -16,7 +16,7 @@ bandeja e servicos no mesmo runtime schema 5.
 - [x] Adicionar `start-task`, `set-task` e `task-status` com escopo de projeto.
 - [x] Corrigir rotulo sem produzir atividade artificial ou alterar relogios.
 - [x] Atualizar protocolo de comandos para humanos e AI-workers.
-- [ ] Publicar candidato 0.15.3 sem colisao com o runtime schema 4 antigo.
+- [x] Gerar e verificar candidato 0.15.3 sem colisao com o runtime schema 4.
 - [ ] Executar upgrade transacional autorizado e remover override temporario.
 - [ ] Validar CLI, hooks, monitor, prompt observer, reply observer e bandeja.
 
