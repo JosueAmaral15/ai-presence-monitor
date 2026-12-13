@@ -2,6 +2,24 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 079 - Desktop, fluxo de tarefas e alinhamento do runtime
+
+**Prioridade**: Critica
+**Status**: implementacao validada; artefatos e upgrade operacional pendentes
+**Plano**: `docs/planning/TASK-079-desktop-task-runtime-alignment.md`
+**Objetivo**: tornar as janelas maximizaveis e identificadas por um icone real,
+impedir rotulos antigos no seletor Automation Controls e alinhar CLI, hooks,
+bandeja e servicos no mesmo runtime schema 5.
+
+- [x] Empacotar e aplicar o icone do aplicativo na bandeja e janelas.
+- [x] Habilitar minimizar/maximizar/fechar em Preferences e Agent Chat.
+- [x] Adicionar `start-task`, `set-task` e `task-status` com escopo de projeto.
+- [x] Corrigir rotulo sem produzir atividade artificial ou alterar relogios.
+- [x] Atualizar protocolo de comandos para humanos e AI-workers.
+- [ ] Publicar candidato 0.15.3 sem colisao com o runtime schema 4 antigo.
+- [ ] Executar upgrade transacional autorizado e remover override temporario.
+- [ ] Validar CLI, hooks, monitor, prompt observer, reply observer e bandeja.
+
 ### Task 078 - Escalonamento de bloqueio autonomo para conversa humana
 
 **Prioridade**: Alta

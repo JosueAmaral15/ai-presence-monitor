@@ -18,7 +18,9 @@ Operational rules:
    `README.pt-BR.md` or under `docs/`.
 1. Never print, copy, source, or commit the monitor `.env`.
 2. Use an explicit absolute `--project` path for project-scoped workers.
-3. Run `start` once when accepted work begins and `finish` once when it ends.
+3. Run `start-task` once with an explicit task label when accepted work begins,
+   verify it with `task-status`, and run `finish` once when it ends. Use
+   `set-task` only to correct the current project's active label.
 4. Let Codex hooks record normal activity. Use `touch` only after meaningful
    work when hooks are unavailable; do not emit timer-only activity.
 5. Prefer a native user-input mechanism when one exists. Use Discord questions

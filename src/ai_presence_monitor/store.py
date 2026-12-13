@@ -27,6 +27,7 @@ def automation_session_fingerprint(worker_id: str, session_id: str) -> str:
 SCHEMA_VERSION = 5
 SQLITE_BUSY_TIMEOUT_SECONDS = 30.0
 SQLITE_BUSY_TIMEOUT_MS = int(SQLITE_BUSY_TIMEOUT_SECONDS * 1000)
+MAX_TASK_LABEL_LENGTH = 200
 REQUIRED_TABLES = frozenset(
     {
         "workers",
@@ -768,6 +769,46 @@ class PresenceStore:
                 (worker_id, event_type, protocol, now, message, current_task),
             )
         return worker
+
+    def update_task_label(
+        self,
+        *,
+        worker_id: str,
+        task: str,
+        message: str | None = None,
+        now: float | None = None,
+    ) -> WorkerState:
+        label = task.strip()
+        if not label or len(label) > MAX_TASK_LABEL_LENGTH:
+            raise ValueError(
+                f"Task label must contain 1..{MAX_TASK_LABEL_LENGTH} characters."
+            )
+        worker = self.get_worker(worker_id)
+        if worker is None:
+            raise ValueError("Current project worker was not found. Run start-task first.")
+        if worker.status != "active":
+            raise ValueError("Current project worker is not active. Run start-task first.")
+        changed_at = time.time() if now is None else now
+        with self.session() as conn:
+            conn.execute(
+                """
+                UPDATE workers
+                SET current_task = ?, updated_at = ?
+                WHERE worker_id = ?
+                """,
+                (label, changed_at, worker_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO events (
+                    worker_id, event_type, protocol, occurred_at, message, task
+                ) VALUES (?, 'task_label_updated', ?, ?, ?, ?)
+                """,
+                (worker_id, worker.protocol, changed_at, message, label),
+            )
+        updated = self.get_worker(worker_id)
+        assert updated is not None
+        return updated
 
     def record_observation(
         self,
