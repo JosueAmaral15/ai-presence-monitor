@@ -7,7 +7,8 @@ description: Ask a human through an existing AI Presence Monitor Discord fallbac
 
 Use this skill only with an already configured monitor installation. Prefer the
 agent platform's native user-input mechanism. Read
-`shared/safety-boundaries.md` before using the Discord fallback.
+[the shared safety boundaries](../../shared/safety-boundaries.md) before using
+the Discord fallback.
 
 ## Ask a blocking question
 
@@ -16,6 +17,7 @@ Freeze the exact project and session identity before publishing:
 ```bash
 ai-presence ask-user \
   --project "$PROJECT" \
+  --session "$EXACT_SESSION" \
   --thread "$EXACT_SESSION" \
   --question "One objective question for the user"
 ```

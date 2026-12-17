@@ -6,7 +6,8 @@ description: Operate the project-scoped start, meaningful-activity and finish li
 # AI Presence Worker Lifecycle
 
 Use this skill when an installed AI Presence Monitor should track work on the
-current local project. Read `shared/safety-boundaries.md` before acting.
+current local project. Read
+[the shared safety boundaries](../../shared/safety-boundaries.md) before acting.
 
 ## Establish the project
 
@@ -19,17 +20,23 @@ current local project. Read `shared/safety-boundaries.md` before acting.
 ## Start once
 
 After accepting concrete work, run one start command with the absolute project
-path, configured protocol and a short task description:
+path, configured protocol and a short task label, then verify the stored label:
 
 ```bash
-ai-presence start \
+ai-presence start-task \
   --project "$PROJECT" \
   --protocol protocol2 \
   --task "$TASK" \
   --message "Accepted work started"
+
+ai-presence task-status \
+  --project "$PROJECT" \
+  --protocol protocol2 \
+  --json
 ```
 
-Do not repeat `start` as a heartbeat.
+Do not repeat `start-task` as a heartbeat. Use `set-task` only to correct the
+active label for this same project.
 
 ## Record real activity
 

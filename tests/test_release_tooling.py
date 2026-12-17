@@ -19,10 +19,12 @@ from scripts.release_lib import (
     wheel_metadata,
 )
 from scripts.verify_release import (
+    REQUIRED_WHEEL_DOCUMENTS,
     STATIC_ASSETS,
     _validate_installed_doctor,
     _verify_linux_launcher,
     _verify_reproducible_alarm,
+    _verify_wheel_documentation,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +56,27 @@ class ReleaseToolingTests(unittest.TestCase):
                 )
 
             self.assertEqual(wheel_metadata(wheel), ("ai-presence-monitor", "0.9.0"))
+
+    def test_wheel_documentation_verifier_accepts_curated_documents(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wheel = Path(tmp) / "package.whl"
+            with zipfile.ZipFile(wheel, "w") as archive:
+                for relative in REQUIRED_WHEEL_DOCUMENTS:
+                    archive.writestr(
+                        f"ai_presence_monitor-1.0.data/data/{relative}",
+                        "content",
+                    )
+
+            _verify_wheel_documentation(wheel)
+
+    def test_wheel_documentation_verifier_rejects_missing_home(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wheel = Path(tmp) / "package.whl"
+            with zipfile.ZipFile(wheel, "w") as archive:
+                archive.writestr("ai_presence_monitor/__init__.py", "")
+
+            with self.assertRaisesRegex(ReleaseError, "offline documentation"):
+                _verify_wheel_documentation(wheel)
 
     def test_checksum_parser_rejects_path_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

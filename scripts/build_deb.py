@@ -89,7 +89,7 @@ def build_debian_package(
         ):
             directory.mkdir(parents=True, mode=0o755)
 
-        _extract_wheel(wheel_path, purelib)
+        _extract_wheel(wheel_path, purelib, data_root=root / "usr")
         for command, module in COMMANDS.items():
             _write_file(binary_dir / command, _wrapper_text(module), mode=0o755)
             _write_gzip(
@@ -103,17 +103,27 @@ def build_debian_package(
         for name in ("README.md", "README.pt-BR.md"):
             shutil.copy2(PROJECT_ROOT / name, doc_dir / name)
         package_docs = (
-            "INSTALL-DEB.md",
-            "GETTING-STARTED.md",
-            "PRIMEIROS-PASSOS.md",
-            "DISTRIBUTION-CHANNELS.md",
-            "PPA-DISTRIBUTION.md",
+            ("index.md", "index.md"),
+            ("INSTALL-DEB.md", "INSTALL-DEB.md"),
+            ("GETTING-STARTED.md", "GETTING-STARTED.md"),
+            ("PRIMEIROS-PASSOS.md", "PRIMEIROS-PASSOS.md"),
+            ("DISTRIBUTION-CHANNELS.md", "DISTRIBUTION-CHANNELS.md"),
+            ("PPA-DISTRIBUTION.md", "PPA-DISTRIBUTION.md"),
+            ("AI-WORKER-COMMAND-PROTOCOL.md", "AI-WORKER-COMMAND-PROTOCOL.md"),
+            ("USO-COMO-FERRAMENTA.md", "USO-COMO-FERRAMENTA.md"),
+            ("SUPPORT.md", "SUPPORT.md"),
+            ("security/SECURITY.md", "security/SECURITY.md"),
+            ("assets/ai-presence-monitor.png", "assets/ai-presence-monitor.png"),
         )
-        for name in package_docs:
-            source = PROJECT_ROOT / "docs" / name
+        for source_name, target_name in package_docs:
+            source = PROJECT_ROOT / "docs" / source_name
             if not source.is_file():
-                raise ReleaseError(f"Debian documentation is missing: {name}.")
-            shutil.copy2(source, doc_dir / name)
+                raise ReleaseError(
+                    f"Debian documentation is missing: {source_name}."
+                )
+            target = doc_dir / target_name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
         _write_file(doc_dir / "copyright", _copyright_text(), mode=0o644)
         _write_file(
             lintian_dir / PACKAGE_NAME,
@@ -250,7 +260,12 @@ def _manual_text(command: str) -> str:
     )
 
 
-def _extract_wheel(wheel: Path, destination: Path) -> None:
+def _extract_wheel(
+    wheel: Path,
+    destination: Path,
+    *,
+    data_root: Path | None = None,
+) -> None:
     try:
         with zipfile.ZipFile(wheel) as archive:
             for info in archive.infolist():
@@ -259,10 +274,17 @@ def _extract_wheel(wheel: Path, destination: Path) -> None:
                     continue
                 if relative.parts[0].endswith(".dist-info"):
                     continue
+                target_root = destination
+                target_relative = relative
+                if relative.parts[0].endswith(".data"):
+                    if len(relative.parts) < 3 or relative.parts[1] != "data":
+                        continue
+                    target_root = data_root or destination
+                    target_relative = PurePosixPath(*relative.parts[2:])
                 mode = (info.external_attr >> 16) & 0o170000
                 if mode == stat.S_IFLNK:
                     raise ReleaseError("Debian package wheel must not contain symlinks.")
-                target = destination.joinpath(*relative.parts)
+                target = target_root.joinpath(*target_relative.parts)
                 if info.is_dir():
                     target.mkdir(parents=True, exist_ok=True)
                     continue

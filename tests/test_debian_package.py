@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.build_deb import (
     _control_text,
     _copyright_text,
+    _extract_wheel,
     _postrm_text,
     _safe_wheel_member,
     _validate_maintainer,
@@ -26,6 +27,10 @@ class DebianPackageTests(unittest.TestCase):
             "PRIMEIROS-PASSOS.md",
             "DISTRIBUTION-CHANNELS.md",
             "PPA-DISTRIBUTION.md",
+            "index.md",
+            "AI-WORKER-COMMAND-PROTOCOL.md",
+            "USO-COMO-FERRAMENTA.md",
+            "SUPPORT.md",
         ):
             self.assertIn(
                 f"usr/share/doc/ai-presence-monitor/{name}",
@@ -89,9 +94,31 @@ class DebianPackageTests(unittest.TestCase):
                 archive.writestr("../outside", "unsafe")
 
             with self.assertRaises(ReleaseError):
-                from scripts.build_deb import _extract_wheel
-
                 _extract_wheel(wheel, Path(temporary) / "target")
+
+    def test_wheel_data_files_are_extracted_under_data_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            wheel = root / "package.whl"
+            with zipfile.ZipFile(wheel, "w") as archive:
+                archive.writestr("ai_presence_monitor/__init__.py", "")
+                archive.writestr(
+                    "ai_presence_monitor-1.0.data/data/share/doc/"
+                    "ai-presence-monitor/index.md",
+                    "# Guide\n",
+                )
+
+            _extract_wheel(wheel, root / "purelib", data_root=root / "usr")
+
+            self.assertTrue(
+                (root / "purelib/ai_presence_monitor/__init__.py").is_file()
+            )
+            self.assertEqual(
+                (root / "usr/share/doc/ai-presence-monitor/index.md").read_text(
+                    encoding="utf-8"
+                ),
+                "# Guide\n",
+            )
 
     def test_gzip_header_has_no_build_timestamp(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

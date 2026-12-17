@@ -75,6 +75,19 @@ def main() -> int:
         clean_pythonpath=True,
     )
     with tempfile.TemporaryDirectory() as workspace:
+        run(
+            [
+                python,
+                "-m",
+                "mkdocs",
+                "build",
+                "--strict",
+                "--site-dir",
+                str(Path(workspace) / "site"),
+            ],
+            clean_pythonpath=True,
+        )
+    with tempfile.TemporaryDirectory() as workspace:
         build_output = Path(workspace) / "dist"
         run(
             [

@@ -4,6 +4,10 @@ This text-only skill pack teaches an AI agent to operate an existing AI
 Presence Monitor installation. It does not install the product, configure
 accounts, grant authorization or bundle the runtime.
 
+This package is maintained for local agent use. It is not currently eligible
+for Agensi submission because it depends on a separately installed local
+runtime.
+
 Included skills:
 
 - **AI Presence Worker Lifecycle**: start, observe and finish project-scoped

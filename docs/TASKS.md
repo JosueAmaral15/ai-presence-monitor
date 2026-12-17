@@ -2,6 +2,31 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 080 - Produto de documentacao e atualizacao Agensi
+
+**Prioridade**: Alta
+**Status**: concluida localmente; publicacao externa nao executada
+**Plano**: `docs/planning/TASK-080-documentation-product-and-agensi-refresh.md`
+**Objetivo**: usar o Markdown versionado como fonte unica para documentacao
+offline e website, disponibiliza-la pela bandeja e atualizar o pacote textual
+Agensi para o contrato 0.15.4 sem publicar externamente.
+
+- [x] Criar home inglesa, navegacao MkDocs e build estatico estrito.
+- [x] Empacotar a documentacao offline no wheel, `.deb` e bundle Linux.
+- [x] Adicionar **Open documentation** na bandeja com visualizador local.
+- [x] Atualizar e revalidar as tres skills Agensi para uso local.
+- [x] Registrar que a dependencia de runtime local bloqueia submissao Agensi.
+- [x] Executar gate completo e registrar evidencia.
+
+**Evidencia (2026-12-17)**: 557 testes passaram com cobertura global de 87%;
+Ruff, mypy, sintaxe shell, build MkDocs estrito, wheel, sdist e
+`git diff --check` passaram. O visualizador Qt maximizado abriu o indice offline
+com icone e links. Playwright validou 1440x1000 e 390x844 sem erro de console
+ou overflow horizontal. Um candidato Debian `0.15.4-1` sujo e isolado passou no
+verificador completo, incluindo smoke de instalacao. As tres skills passaram
+no `quick_validate.py`; cinco arquivos texto passaram sem URL externa nem link
+local quebrado. Nenhum deploy, upload ou publicacao foi executado.
+
 ### Task 079 - Desktop, fluxo de tarefas e alinhamento do runtime
 
 **Prioridade**: Critica
@@ -41,7 +66,7 @@ unica vez e encaminhar a resposta autorizada para a sessao exata.
 ### Task 077 - Feedback do produto e secao About
 
 **Prioridade**: Media
-**Status**: planejada
+**Status**: implementacao local concluida; deploy e URLs por versao pendentes
 **Objetivo**: oferecer informacoes verificaveis do produto e um canal seguro de
 feedback que notifique o mantenedor sem embutir credenciais no aplicativo.
 
@@ -61,12 +86,13 @@ feedback que notifique o mantenedor sem embutir credenciais no aplicativo.
 **Objetivo**: fornecer a mesma documentacao versionada dentro do pacote e em
 um website pesquisavel, acessivel pelo aplicativo e implantavel na Vercel.
 
-- [ ] Definir uma unica fonte Markdown para evitar divergencia entre canais.
-- [ ] Gerar indice, busca, links por versao e paginas de primeiros passos.
-- [ ] Incluir documentacao offline no wheel, `.deb` e bundle Linux.
-- [ ] Adicionar **Open documentation** na bandeja, com fallback offline.
-- [ ] Preparar website responsivo e acessivel para deploy na Vercel.
-- [ ] Validar links, build limpo, navegacao por teclado e modo offline.
+- [x] Definir uma unica fonte Markdown para evitar divergencia entre canais.
+- [x] Gerar indice, busca e paginas de primeiros passos.
+- [ ] Adicionar URLs por versao depois do primeiro deploy publico validado.
+- [x] Incluir documentacao offline no wheel, `.deb` e bundle Linux.
+- [x] Adicionar **Open documentation** na bandeja, com fallback offline.
+- [x] Preparar website responsivo e acessivel para deploy na Vercel.
+- [x] Validar links, build limpo, navegacao responsiva e modo offline.
 
 ### Task 075 - Cliente PWA para tablets e smartphones
 
@@ -1001,7 +1027,7 @@ ficar disponivel; a validacao nao consumira tokens deliberadamente.
 ### Task 057 - Avaliacao e pacote de skill para Agensi
 
 **Prioridade**: Media
-**Status**: skill pack local validado; nenhuma conta ou publicacao executada
+**Status**: skill pack local validado; submissao bloqueada pela politica atual
 **Plano**: `docs/planning/TASK-057-agensi-skill-assessment.md`
 **Objetivo**: verificar a proposta comercial recebida e preparar, se aprovada,
 uma skill portavel que ensine agentes a operar uma instalacao existente do AI
@@ -1012,9 +1038,10 @@ Presence Monitor sem incluir segredos nem substituir o runtime.
 - [x] Preparar pacote local e executar validacoes de seguranca.
 - [x] Separar lifecycle, human loop e continuacao protegida em tres skills.
 - [x] Preparar ficha de listagem fora do ZIP portavel.
-- [ ] Acessar ou criar a conta do operador em `agensi.io`.
-- [ ] Revisar os termos, requisitos de criador e pagamentos vigentes na conta.
-- [ ] Criar a listagem das skills usando o pacote local validado.
+- [x] Reavaliar os requisitos publicos vigentes do marketplace.
+- [ ] Aguardar suporte da Agensi a skills dependentes de runtime local ou
+      redesenhar uma oferta que funcione sem o AI Presence Monitor instalado.
+- [ ] Criar a listagem somente depois de remover o bloqueio de elegibilidade.
 - [ ] Revisar compatibilidade, preco, licenca, suporte e texto comercial.
 - [ ] Submeter ou publicar somente mediante aprovacao externa especifica.
 
@@ -1031,6 +1058,13 @@ pagamentos, upload e publicacao representam o operador perante um terceiro.
 Devem ser executados em uma sessao propria e somente depois de autorizacao
 explicita para a acao externa correspondente; o pacote local pronto nao
 equivale a uma listagem criada ou publicada.
+
+**Reavaliacao (2026-12-17)**: a documentacao publica atual aceita packs com
+2-50 arquivos `SKILL.md`, mas informa que itens dependentes de plugin, hook ou
+runtime local separado ainda nao podem ser vendidos por esse canal MCP. O pack
+foi atualizado para o CLI 0.15.4 e continua util localmente, porem nao sera
+empacotado nem submetido enquanto essa incompatibilidade existir. A ficha local
+removeu URL externa e registra explicitamente o bloqueio.
 
 ### Task 056 - Sincronizacao segura de historico Codex entre computadores
 

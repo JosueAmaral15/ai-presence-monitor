@@ -37,6 +37,13 @@ from .control import (
     QuotaRecoveryRule,
 )
 from .desktop_notifications import DesktopNotification, DesktopNotificationObserver
+from .documentation import (
+    DOCUMENTATION_HOME,
+    PUBLIC_DOCUMENTATION_URL,
+    DocumentationError,
+    find_documentation_root,
+    read_document,
+)
 from .platform_integration import UnsupportedPlatformError, ensure_runtime_enabled
 from .prompt_rules import (
     configure_prompt_rule,
@@ -83,14 +90,23 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     check_only: bool = False,
     chat_check_only: bool = False,
     preferences_check_only: bool = False,
+    documentation_check_only: bool = False,
     screenshot_path: Path | None = None,
 ) -> int:
     ensure_runtime_enabled(
         experimental_windows_enabled=config.experimental_windows_enabled,
     )
     try:
-        from PySide6.QtCore import Qt, QTimer
-        from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+        from PySide6.QtCore import Qt, QTimer, QUrl
+        from PySide6.QtGui import (
+            QAction,
+            QColor,
+            QDesktopServices,
+            QIcon,
+            QPainter,
+            QPixmap,
+            QTextCursor,
+        )
         from PySide6.QtWidgets import (
             QApplication,
             QCheckBox,
@@ -112,6 +128,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             QSpinBox,
             QSystemTrayIcon,
             QTabWidget,
+            QTextBrowser,
             QToolButton,
             QVBoxLayout,
             QWidget,
@@ -167,6 +184,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         not QSystemTrayIcon.isSystemTrayAvailable()
         and not chat_check_only
         and not preferences_check_only
+        and not documentation_check_only
     ):
         if owned_app:
             app.quit()
@@ -907,6 +925,91 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.message.clear()
             self._refresh()
 
+    class DocumentationDialog(QDialog):
+        def __init__(self) -> None:
+            super().__init__()
+            configure_dialog_window(self)
+            self.setWindowTitle("AI Presence Monitor documentation")
+            self.resize(980, 720)
+            self.setMinimumSize(680, 480)
+            self.root = find_documentation_root()
+            self.current_document = self.root / DOCUMENTATION_HOME
+
+            self.title = QLabel("Offline documentation")
+            title_font = self.title.font()
+            title_font.setBold(True)
+            title_font.setPointSize(max(title_font.pointSize() + 3, 13))
+            self.title.setFont(title_font)
+            self.logo = QLabel()
+            self.logo.setPixmap(app_icon.pixmap(48, 48))
+            self.logo.setFixedSize(48, 48)
+
+            heading = QHBoxLayout()
+            heading.addWidget(self.logo)
+            heading.addWidget(self.title)
+            heading.addStretch(1)
+
+            self.browser = QTextBrowser()
+            self.browser.setOpenLinks(False)
+            self.browser.setOpenExternalLinks(False)
+            self.browser.anchorClicked.connect(self._open_link)
+
+            home_button = QPushButton("Home")
+            online_button = QPushButton("Open online documentation")
+            close_button = QPushButton("Close")
+            home_button.clicked.connect(lambda: self._load(DOCUMENTATION_HOME))
+            online_button.clicked.connect(
+                lambda: QDesktopServices.openUrl(QUrl(PUBLIC_DOCUMENTATION_URL))
+            )
+            close_button.clicked.connect(self.accept)
+
+            controls = QHBoxLayout()
+            controls.addWidget(home_button)
+            controls.addWidget(online_button)
+            controls.addStretch(1)
+            controls.addWidget(close_button)
+
+            layout = QVBoxLayout(self)
+            layout.addLayout(heading)
+            layout.addWidget(self.browser, 1)
+            layout.addLayout(controls)
+            self._load(DOCUMENTATION_HOME)
+
+        def _load(self, link: str) -> None:
+            base = self.current_document.parent.relative_to(self.root)
+            relative = (base / link).as_posix() if base.parts else link
+            if link == DOCUMENTATION_HOME:
+                relative = DOCUMENTATION_HOME
+            target, markdown = read_document(self.root, relative)
+            self.current_document = target
+            if target.name == DOCUMENTATION_HOME:
+                markdown = "\n".join(
+                    line
+                    for line in markdown.splitlines()
+                    if not line.startswith("<img src=\"assets/ai-presence-monitor.png\"")
+                )
+            self.browser.document().setBaseUrl(
+                QUrl.fromLocalFile(f"{target.parent.resolve()}/")
+            )
+            self.browser.setMarkdown(markdown)
+            self.browser.moveCursor(QTextCursor.MoveOperation.Start)
+
+        def _open_link(self, url: QUrl) -> None:
+            if url.scheme() in {"http", "https"}:
+                QDesktopServices.openUrl(url)
+                return
+            if url.scheme() or url.host():
+                return
+            if not url.path() and url.fragment():
+                self.browser.scrollToAnchor(url.fragment())
+                return
+            try:
+                self._load(url.path())
+                if url.fragment():
+                    self.browser.scrollToAnchor(url.fragment())
+            except DocumentationError as exc:
+                show_error("Documentation unavailable", exc)
+
     def _scheduled_status(settings: ControlSettings) -> str:
         if settings.scheduled_prompt_enabled and settings.scheduled_prompt_due_at:
             due = datetime.fromtimestamp(settings.scheduled_prompt_due_at).astimezone()
@@ -1028,6 +1131,43 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             app.quit()
         return 0
 
+    if documentation_check_only:
+        try:
+            documentation_dialog = DocumentationDialog()
+        except DocumentationError as exc:
+            if owned_app:
+                app.quit()
+            raise TrayUnavailableError(str(exc)) from exc
+        documentation_dialog.showMaximized()
+        app.processEvents()
+        if (
+            not documentation_dialog.isVisible()
+            or not documentation_dialog.isMaximized()
+            or documentation_dialog.windowIcon().isNull()
+            or not (
+                documentation_dialog.windowFlags()
+                & Qt.WindowType.WindowMaximizeButtonHint
+            )
+            or documentation_dialog.browser.toPlainText().strip() == ""
+        ):
+            documentation_dialog.close()
+            if owned_app:
+                app.quit()
+            raise TrayUnavailableError(
+                "the documentation window did not pass its visual check."
+            )
+        if screenshot_path is not None:
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            if not documentation_dialog.grab().save(str(screenshot_path)):
+                raise TrayUnavailableError(
+                    "unable to save the documentation screenshot."
+                )
+        print("Offline documentation opened from the installed documentation set.")
+        documentation_dialog.close()
+        if owned_app:
+            app.quit()
+        return 0
+
     if chat_check_only:
         dialog = MessageDialog()
         dialog.showMaximized()
@@ -1067,8 +1207,10 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     notifications_action.setCheckable(True)
     notifications_action.setChecked(load_settings().desktop_notifications_enabled)
     respond_action = QAction("Respond to message...", menu)
+    documentation_action = QAction("Open documentation...", menu)
     exit_action = QAction("Exit", menu)
     menu.addAction(automation_action)
+    menu.addAction(documentation_action)
     menu.addAction(notifications_action)
     menu.addAction(respond_action)
     menu.addSeparator()
@@ -1160,6 +1302,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             dialog.exec()
         except (AgentChatError, ControlError, OSError, sqlite3.Error) as exc:
             show_error("Agent chat unavailable", exc)
+
+    def show_documentation() -> None:
+        try:
+            dialog = DocumentationDialog()
+            dialog.exec()
+        except DocumentationError as exc:
+            show_error("Documentation unavailable", exc)
 
     def activated(reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
@@ -1285,6 +1434,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         check_desktop_events()
 
     automation_action.toggled.connect(toggle_automation)
+    documentation_action.triggered.connect(show_documentation)
     notifications_action.toggled.connect(toggle_notifications)
     respond_action.triggered.connect(respond)
     exit_action.triggered.connect(app.quit)
@@ -1304,6 +1454,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--check-chat", action="store_true")
     parser.add_argument("--check-preferences", action="store_true")
+    parser.add_argument("--check-documentation", action="store_true")
     parser.add_argument("--screenshot", type=Path)
     return parser
 
@@ -1316,6 +1467,7 @@ def main(argv: list[str] | None = None) -> None:
             check_only=args.check,
             chat_check_only=args.check_chat,
             preferences_check_only=args.check_preferences,
+            documentation_check_only=args.check_documentation,
             screenshot_path=args.screenshot,
         )
     except (

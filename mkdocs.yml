@@ -1,0 +1,57 @@
+site_name: AI Presence Monitor
+site_description: Local AI-worker supervision, alerts, and guarded automation.
+site_url: https://ai-presence-monitor.vercel.app/
+repo_url: https://github.com/JosueAmaral15/ai-presence-monitor
+repo_name: JosueAmaral15/ai-presence-monitor
+docs_dir: docs
+site_dir: site
+use_directory_urls: true
+exclude_docs: |
+  INDEX.md
+  TASKS.md
+  DECISIONS.md
+  REQUIREMENTS.md
+  v0.1.1-SPECIFICATIONS.md
+  CODEX-APP-SERVER-PROBE.md
+  PROMPT-RULE-INCIDENT-2026-11-02.md
+  audits/
+  planning/
+theme:
+  name: readthedocs
+  logo: assets/ai-presence-monitor.png
+  favicon: assets/ai-presence-monitor.png
+nav:
+  - Home: index.md
+  - Getting started:
+      - First run: GETTING-STARTED.md
+      - Linux installation: INSTALL-LINUX.md
+      - Debian package: INSTALL-DEB.md
+      - Environment: ENVIRONMENT-GUIDE.md
+      - Environment in Portuguese: CONFIGURANDO-ENV.md
+      - Portuguese guide: PRIMEIROS-PASSOS.md
+  - Product:
+      - Architecture: ARCHITECTURE.md
+      - Portability: PORTABILIDADE.md
+      - Windows status: WINDOWS.md
+      - Changelog: CHANGELOG.md
+  - AI workers:
+      - Command protocol: AI-WORKER-COMMAND-PROTOCOL.md
+      - Continue protocol: CONTINUE-CODEX.md
+      - Tool integration: USO-COMO-FERRAMENTA.md
+      - System tray: SYSTEM-TRAY-NATIVE-INPUT.md
+      - Discord replies: RESPOSTAS-REMOTAS-DISCORD-CODEX.md
+      - Transactional upgrades: TRANSACTIONAL-UPGRADE.md
+      - Rollback: rollback/ROLLBACK.md
+  - Synchronization:
+      - Termux E2E: TERMUX-SYNC-E2E.md
+  - Distribution:
+      - Distribution channels: DISTRIBUTION-CHANNELS.md
+      - PPA distribution: PPA-DISTRIBUTION.md
+      - Release process: RELEASING.md
+      - Documentation site: DOCUMENTATION-SITE.md
+  - Security and support:
+      - Security policy: security/SECURITY.md
+      - Support: SUPPORT.md
+extra_css:
+  - stylesheets/extra.css
+strict: true

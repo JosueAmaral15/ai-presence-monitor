@@ -54,6 +54,7 @@ class TrayMessageTests(unittest.TestCase):
                 "--check",
                 "--check-chat",
                 "--check-preferences",
+                "--check-documentation",
                 "--screenshot",
                 "/tmp/tray.png",
             ]
@@ -62,6 +63,7 @@ class TrayMessageTests(unittest.TestCase):
         self.assertTrue(args.check)
         self.assertTrue(args.check_chat)
         self.assertTrue(args.check_preferences)
+        self.assertTrue(args.check_documentation)
         self.assertEqual(args.screenshot, Path("/tmp/tray.png"))
 
     def test_packaged_application_icon_exists(self) -> None:

@@ -21,3 +21,4 @@ debian/generated/
 .coverage
 .coverage.*
 htmlcov/
+site/

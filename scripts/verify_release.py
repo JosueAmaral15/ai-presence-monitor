@@ -40,6 +40,12 @@ REQUIRED_WHEEL_MODULES = {
     "ai_presence_monitor/windows_task.py",
     "ai_presence_monitor/win32_gui.py",
 }
+REQUIRED_WHEEL_DOCUMENTS = {
+    "share/doc/ai-presence-monitor/index.md",
+    "share/doc/ai-presence-monitor/AI-WORKER-COMMAND-PROTOCOL.md",
+    "share/doc/ai-presence-monitor/security/SECURITY.md",
+    "share/doc/ai-presence-monitor/assets/ai-presence-monitor.png",
+}
 STATIC_ASSETS = {
     ".env.example",
     "LICENSE",
@@ -96,6 +102,7 @@ def verify_release(
     if wheel_version != version:
         raise ReleaseError("Wheel version does not match the release manifest.")
     _verify_wheel_modules(wheels[0])
+    _verify_wheel_documentation(wheels[0])
     debs = list(bundle.glob(f"ai-presence-monitor_{version}-*_all.deb"))
     if len(debs) != 1:
         raise ReleaseError("Release bundle must contain exactly one Debian package.")
@@ -189,6 +196,9 @@ def _installed_smoke(wheel: Path, version: str) -> None:
         version_result = _run([str(command), "--version"], env=environment)
         if version_result.stdout.strip() != f"ai-presence {version}":
             raise ReleaseError("Installed command returned the wrong version.")
+        documentation_root = venv_dir / "share" / "doc" / "ai-presence-monitor"
+        if not (documentation_root / "index.md").is_file():
+            raise ReleaseError("Installed wheel omitted offline documentation.")
         _run([str(command), "init"], env=environment)
         schema = json.loads(
             _run([str(command), "schema-status", "--json"], env=environment).stdout
@@ -349,6 +359,23 @@ def _verify_wheel_modules(wheel: Path) -> None:
     missing = REQUIRED_WHEEL_MODULES - names
     if missing:
         raise ReleaseError(f"Wheel is missing required modules: {sorted(missing)}.")
+
+
+def _verify_wheel_documentation(wheel: Path) -> None:
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            names = set(archive.namelist())
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise ReleaseError("Wheel contents are unreadable.") from exc
+    missing = {
+        required
+        for required in REQUIRED_WHEEL_DOCUMENTS
+        if not any(name.endswith(f"/data/{required}") for name in names)
+    }
+    if missing:
+        raise ReleaseError(
+            f"Wheel is missing offline documentation: {sorted(missing)}."
+        )
 
 
 def _validate_installed_doctor(payload: object, version: str) -> None:

@@ -1,20 +1,30 @@
-# Agensi Listing Draft - AI Presence Monitor Operations Pack
+# Agensi Eligibility Record - AI Presence Monitor Operations Pack
 
 This file is review material and is not part of the upload package. Values
 that the Agensi upload form supports but the portable Codex skill schema does
 not support remain here instead of being embedded in `SKILL.md` frontmatter.
 
-## Proposed metadata
+## Current status
+
+**Not submission-ready under the current Agensi delivery policy.** The pack
+operates an AI Presence Monitor runtime that must already be installed on the
+buyer's computer. Agensi currently delivers skills through MCP and does not
+accept a skill that depends on a separately installed local plugin, hook, or
+runtime that the skill itself cannot provide.
+
+Keep the pack for local agent use and compatibility testing. Reassess only if
+Agensi adds local-runtime integration support or the skills are redesigned to
+produce a useful result without AI Presence Monitor.
+
+## Proposed metadata for a future eligible listing
 
 - **Pack name**: AI Presence Monitor Operations Pack
-- **Version**: 1.0.0
+- **Version**: 1.1.0
 - **Summary**: Operate an existing AI Presence Monitor installation with
   project-scoped lifecycle, correlated human questions and guarded native
   continuation.
 - **Tags**: AI operations, monitoring, human in the loop, Codex, Discord,
   developer tools
-- **Documentation URL**:
-  <https://github.com/JosueAmaral15/ai-presence-monitor>
 
 ## Use cases
 
@@ -40,5 +50,6 @@ combinations that have been tested.
 
 Keep this listing local until the owner explicitly authorizes account use,
 pricing, payout setup and upload. Verify the proposed pack name is still unique
-at submission time. Do not use unverified traffic or earnings claims in the
-listing.
+at submission time. Recheck the marketplace eligibility and off-platform-link
+rules immediately before packaging. Do not use unverified compatibility,
+traffic or earnings claims in the listing.

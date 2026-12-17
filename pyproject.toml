@@ -32,6 +32,7 @@ dev = [
     "build>=1.2",
     "coverage>=7.6",
     "cryptography>=42,<48",
+    "mkdocs>=1.6,<2",
     "mypy>=1.11",
     "ruff>=0.8",
     "setuptools>=77",
@@ -62,6 +63,35 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 ai_presence_monitor = ["assets/*.png"]
+
+[tool.setuptools.data-files]
+"share/doc/ai-presence-monitor" = [
+    "docs/index.md",
+    "docs/GETTING-STARTED.md",
+    "docs/PRIMEIROS-PASSOS.md",
+    "docs/INSTALL-LINUX.md",
+    "docs/INSTALL-DEB.md",
+    "docs/CONFIGURANDO-ENV.md",
+    "docs/ENVIRONMENT-GUIDE.md",
+    "docs/AI-WORKER-COMMAND-PROTOCOL.md",
+    "docs/CONTINUE-CODEX.md",
+    "docs/USO-COMO-FERRAMENTA.md",
+    "docs/SYSTEM-TRAY-NATIVE-INPUT.md",
+    "docs/RESPOSTAS-REMOTAS-DISCORD-CODEX.md",
+    "docs/TRANSACTIONAL-UPGRADE.md",
+    "docs/TERMUX-SYNC-E2E.md",
+    "docs/SUPPORT.md",
+    "docs/DOCUMENTATION-SITE.md",
+]
+"share/doc/ai-presence-monitor/assets" = [
+    "docs/assets/ai-presence-monitor.png",
+]
+"share/doc/ai-presence-monitor/security" = [
+    "docs/security/SECURITY.md",
+]
+"share/doc/ai-presence-monitor/rollback" = [
+    "docs/rollback/ROLLBACK.md",
+]
 
 [tool.coverage.run]
 source = ["ai_presence_monitor"]

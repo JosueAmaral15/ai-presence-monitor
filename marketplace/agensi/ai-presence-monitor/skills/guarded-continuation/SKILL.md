@@ -6,7 +6,8 @@ description: Evaluate and perform an authorized native continuation for an exact
 # AI Presence Guarded Continuation
 
 Use this skill for continuation only; ordinary work activity does not need a
-`continue` message. Read `shared/safety-boundaries.md` before acting.
+`continue` message. Read
+[the shared safety boundaries](../../shared/safety-boundaries.md) before acting.
 
 ## Decide whether continuation is valid
 

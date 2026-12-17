@@ -1063,5 +1063,3 @@ plugins, skills, anexos e formatos desconhecidos permanecem bloqueados.
   perguntas e respostas correlacionadas.
 - [CONFIGURANDO-ENV.md](CONFIGURANDO-ENV.md): preenchimento seguro do `.env`.
 - [security/SECURITY.md](security/SECURITY.md): checklist e riscos residuais.
-- [planning/TASK-017-native-self-queue.md](planning/TASK-017-native-self-queue.md):
-  estado atual da validacao E2E nativa.

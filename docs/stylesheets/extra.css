@@ -1,0 +1,45 @@
+:root {
+  --apm-green: #087f5b;
+  --apm-ink: #20252b;
+  --apm-blue: #1f5f99;
+  --apm-border: #d6dbe0;
+}
+
+body {
+  color: var(--apm-ink);
+  letter-spacing: 0;
+}
+
+.wy-side-nav-search,
+.wy-nav-top {
+  background: var(--apm-green);
+}
+
+.wy-side-nav-search > a img.logo {
+  height: 72px;
+  width: 72px;
+}
+
+.rst-content a {
+  color: var(--apm-blue);
+}
+
+.rst-content h1,
+.rst-content h2,
+.rst-content h3 {
+  letter-spacing: 0;
+}
+
+.rst-content img[alt="AI Presence Monitor icon"] {
+  float: right;
+  height: 96px;
+  margin: 0 0 1rem 1rem;
+  width: 96px;
+}
+
+@media (max-width: 600px) {
+  .rst-content img[alt="AI Presence Monitor icon"] {
+    float: none;
+    margin: 0 0 1rem;
+  }
+}
