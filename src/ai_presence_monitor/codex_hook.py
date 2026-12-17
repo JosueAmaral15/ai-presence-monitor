@@ -158,6 +158,14 @@ def record_codex_hook_payload(
         )
 
     store = PresenceStore(config.db_path)
+    existing_worker = store.get_worker(observation.worker_id)
+    observation_task = observation.task
+    if (
+        config.codex_task is None
+        and existing_worker is not None
+        and existing_worker.current_task
+    ):
+        observation_task = None
     worker = store.record_observation(
         worker_id=observation.worker_id,
         computer=observation.computer,
@@ -165,7 +173,7 @@ def record_codex_hook_payload(
         protocol=observation.protocol,
         source=f"codex:{observation.event_name}",
         message=observation.message,
-        task=observation.task,
+        task=observation_task,
         auto_start=config.codex_auto_start if auto_start is None else auto_start,
     )
     if worker is not None and worker.last_activity_at is not None:

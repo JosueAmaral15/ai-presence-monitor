@@ -135,6 +135,56 @@ class CodexHookTests(unittest.TestCase):
             self.assertEqual(evidence[0].kind, EvidenceKind.ACTIVITY)
             self.assertEqual(evidence[0].state, "tool_started")
 
+    def test_observation_preserves_explicit_active_task_label(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = make_config(Path(tmp) / "presence.db", auto_start=False)
+            store = PresenceStore(config.db_path)
+            store.record_event(
+                worker_id="test-computer:codex",
+                computer="test-computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="start",
+                task="APP-TOOLS-SHORTCUTS-01",
+            )
+
+            worker = record_codex_hook_payload(
+                payload={"hook_event_name": "PostToolUse", "cwd": "/tmp/clarify"},
+                config=config,
+            )
+
+            self.assertIsNotNone(worker)
+            self.assertEqual(
+                store.get_worker("test-computer:codex").current_task,
+                "APP-TOOLS-SHORTCUTS-01",
+            )
+
+    def test_configured_task_still_overrides_active_task_label(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = replace(
+                make_config(Path(tmp) / "presence.db", auto_start=False),
+                codex_task="configured-task",
+            )
+            store = PresenceStore(config.db_path)
+            store.record_event(
+                worker_id="test-computer:codex",
+                computer="test-computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="start",
+                task="old-task",
+            )
+
+            record_codex_hook_payload(
+                payload={"hook_event_name": "PostToolUse", "cwd": "/tmp/clarify"},
+                config=config,
+            )
+
+            self.assertEqual(
+                store.get_worker("test-computer:codex").current_task,
+                "configured-task",
+            )
+
     def test_unknown_hook_updates_presence_but_not_diagnostic_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(Path(tmp) / "presence.db", auto_start=False)

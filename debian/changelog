@@ -1,7 +1,8 @@
-ai-presence-monitor (0.15.3-2) UNRELEASED; urgency=medium
+ai-presence-monitor (0.15.4-2) UNRELEASED; urgency=medium
 
   * Add explicit project task registration and status commands.
   * Add packaged desktop icon and maximizable tray dialogs.
   * Align installed runtime support with database schema 5.
+  * Preserve explicit task labels across normal Codex hook activity.
 
- -- Josue Amaral <josueamaral15@gmail.com>  Sun, 13 Dec 2026 04:10:00 -0300
+ -- Josue Amaral <josueamaral15@gmail.com>  Thu, 17 Dec 2026 06:35:00 -0300

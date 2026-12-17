@@ -79,8 +79,8 @@ option.
 - [x] `start-task`, `set-task` and `task-status` are implemented and tested.
 - [x] AI-worker and human documentation is updated.
 - [x] Version 0.15.3 artifacts and rollback are verified.
-- [ ] Installed CLI, hooks, services and tray use one schema-5 runtime.
-- [ ] Reply observer is active after alignment.
+- [x] Installed CLI, hooks, services and tray use one schema-5 runtime.
+- [x] Reply observer is active after alignment.
 - [x] Complete source release gates pass and evidence is recorded.
 - [ ] Operational release gates pass after the authorized runtime upgrade.
 
@@ -118,3 +118,24 @@ upgraded.
   `would_upgrade` from 0.15.2 to 0.15.3.
 
 The real upgrade still requires one explicit `--authorize-once` execution.
+
+## Operational Upgrade Evidence
+
+On 2026-12-17, the explicitly authorized transaction upgraded the dedicated
+runtime from 0.15.2/schema 4 to 0.15.3/schema 5. Its manifest reports
+`status=completed`. The temporary runtime override was already absent after a
+host restart. Strict doctor reported every check as `ok`; monitor, Prompt Rule
+observer, Discord reply observer and tray remained active with zero restarts.
+Codex hooks reference the installed runtime, and the packaged icon is present.
+
+Postflight activity then exposed a remaining label defect: an ordinary Codex
+hook replaced the explicit task with the project directory name. Version
+0.15.4 preserves an existing explicit label for derived hook tasks while
+retaining an explicit `CODEX_TASK` override. This correction requires its own
+source gates and separately authorized transaction before Task 079 closes.
+
+The 0.15.4 source gate passed on 2026-12-17 with 550 tests, the configured
+coverage threshold, Ruff, mypy, shell checks, package build and
+`git diff --check`. Focused regression tests cover both preservation and the
+intentional configured-task override. This is source evidence only; the live
+runtime remains 0.15.3 until a separately authorized upgrade.

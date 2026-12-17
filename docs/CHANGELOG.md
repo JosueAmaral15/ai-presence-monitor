@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased - v0.15.3
+## Unreleased - v0.15.4
 
 - Added a packaged AI Presence Monitor icon and standard minimize, maximize and
   close controls to the Preferences and Agent Chat windows.
@@ -9,6 +9,8 @@
   Controls label without fabricating activity.
 - Aligned the candidate version with schema 5 so it cannot be confused with the
   installed schema-4 v0.15.2 runtime.
+- Preserved task labels explicitly registered by `start-task` across ordinary
+  Codex hook observations; a configured `CODEX_TASK` remains authoritative.
 
 ## 2026-11-29 - v0.15.2
 
