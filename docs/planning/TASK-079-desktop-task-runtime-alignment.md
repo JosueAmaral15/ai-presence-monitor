@@ -82,7 +82,7 @@ option.
 - [x] Installed CLI, hooks, services and tray use one schema-5 runtime.
 - [x] Reply observer is active after alignment.
 - [x] Complete source release gates pass and evidence is recorded.
-- [ ] Operational release gates pass after the authorized runtime upgrade.
+- [x] Operational release gates pass after the authorized runtime upgrade.
 
 ## Source Validation Evidence
 
@@ -117,7 +117,8 @@ upgraded.
 - Candidate-side transactional dry-run completed without mutation and returned
   `would_upgrade` from 0.15.2 to 0.15.3.
 
-The real upgrade still requires one explicit `--authorize-once` execution.
+At that stage, the real upgrade still required one explicit
+`--authorize-once` execution.
 
 ## Operational Upgrade Evidence
 
@@ -131,11 +132,23 @@ Codex hooks reference the installed runtime, and the packaged icon is present.
 Postflight activity then exposed a remaining label defect: an ordinary Codex
 hook replaced the explicit task with the project directory name. Version
 0.15.4 preserves an existing explicit label for derived hook tasks while
-retaining an explicit `CODEX_TASK` override. This correction requires its own
-source gates and separately authorized transaction before Task 079 closes.
+retaining an explicit `CODEX_TASK` override. The correction therefore received
+its own source gates and separately authorized transaction before closure.
 
 The 0.15.4 source gate passed on 2026-12-17 with 550 tests, the configured
 coverage threshold, Ruff, mypy, shell checks, package build and
 `git diff --check`. Focused regression tests cover both preservation and the
-intentional configured-task override. This is source evidence only; the live
-runtime remains 0.15.3 until a separately authorized upgrade.
+intentional configured-task override. At that stage this was source evidence
+only; the live runtime remained 0.15.3 pending separate authorization.
+
+The separately authorized 0.15.3 to 0.15.4 transaction then completed with
+manifest status `completed`. The installed runtime reports version 0.15.4 and
+schema 5. Strict doctor reports all checks as `ok`; monitor, Prompt Rule
+observer, Discord reply observer and tray are active with zero restarts.
+
+For the final behavioral gate, `set-task` restored
+`TASK-079 desktop task workflow and runtime alignment` without recording
+activity. A separate real Codex tool cycle advanced `last_activity_at` while
+the exact label remained unchanged and visible in Automation Controls. This
+closes the stale-label regression with installed-runtime evidence rather than
+unit-test evidence alone.

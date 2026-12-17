@@ -5,7 +5,7 @@
 ### Task 079 - Desktop, fluxo de tarefas e alinhamento do runtime
 
 **Prioridade**: Critica
-**Status**: runtime 0.15.3 alinhado; correcao 0.15.4 em validacao
+**Status**: concluida em 0.15.4; runtime e comportamento validados
 **Plano**: `docs/planning/TASK-079-desktop-task-runtime-alignment.md`
 **Objetivo**: tornar as janelas maximizaveis e identificadas por um icone real,
 impedir rotulos antigos no seletor Automation Controls e alinhar CLI, hooks,
@@ -20,7 +20,7 @@ bandeja e servicos no mesmo runtime schema 5.
 - [x] Executar upgrade transacional autorizado e remover override temporario.
 - [x] Validar CLI, hooks, monitor, prompt observer, reply observer e bandeja.
 - [x] Preservar o rotulo explicito durante atividade posterior dos hooks.
-- [ ] Validar e instalar a correcao 0.15.4 com nova autorizacao transacional.
+- [x] Validar e instalar a correcao 0.15.4 com nova autorizacao transacional.
 
 ### Task 078 - Escalonamento de bloqueio autonomo para conversa humana
 
