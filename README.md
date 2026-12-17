@@ -764,7 +764,8 @@ the rule armed in `waiting_for_usage` and never consumes an occurrence. Run the
 dedicated `ai-presence observe-prompt-rules` service. Local timers are checked
 without reading the account; slower token polling starts only for a due
 usage-gated rule or enabled token-recovery rule. It continues after a worker
-becomes inactive, so a rule can wait across a five-hour or weekly reset.
+becomes inactive so Prompt Rules can wait across a five-hour or weekly reset;
+Availability Recovery has the stricter active-task gate described below.
 Install it on Linux with `ai-presence install-background-service
 --component prompt-rule-observer`.
 
@@ -779,6 +780,12 @@ never dispatch. Immediately before transport, a fresh read-only provider probe
 must still resolve the exact session; otherwise the rule stays armed in
 `waiting_for_session`. A later unavailable state rearms a new cycle, while a
 failed or uncertain transport is not retried in the same cycle.
+
+Availability Recovery also requires an active worker with a non-empty accepted
+task label. `finish` keeps the user's configuration enabled but changes its
+runtime state to `paused_idle` and clears the previous unavailable transition.
+A late hook cannot restore the cleared task label. A later `start-task` rearms
+the rule for a new cycle; already-available capacity does not dispatch.
 
 The provider strategy and factory currently install only the Codex family.
 Gemini and Claude remain explicit fail-closed extension points until each has a

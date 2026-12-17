@@ -40,6 +40,7 @@ QUOTA_RECOVERY_STATES = frozenset(
     {
         "disabled",
         "armed",
+        "paused_idle",
         "waiting_for_availability",
         "waiting_for_session",
         "dispatching",

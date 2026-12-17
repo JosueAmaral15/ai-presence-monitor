@@ -384,7 +384,8 @@ ausente, expirada, desconhecida ou bloqueada mantem a regra armada em
 `ai-presence observe-prompt-rules` ativo. Timers locais sao avaliados sem
 consultar a conta; a leitura mais lenta de tokens ocorre apenas para regra
 condicionada ja vencida ou recuperacao habilitada. O observer continua mesmo
-depois de o worker ficar inativo. No
+depois de o worker ficar inativo para preservar Prompt Rules; Availability
+Recovery possui o gate de tarefa ativa descrito abaixo. No
 Linux, instale-o com `ai-presence install-background-service --component
 prompt-rule-observer`.
 
@@ -398,6 +399,12 @@ posterior disponibilidade. Antes do transporte, uma leitura nova precisa
 confirmar que a sessao exata ainda existe; caso contrario, a regra permanece
 armada em `waiting_for_session`. Disponibilidade inicial, evidencia desconhecida
 e inatividade comum nao disparam mensagem.
+
+Availability Recovery exige tambem worker ativo com rotulo de tarefa aceita.
+`finish` preserva a configuracao e o checkbox, mas muda o estado de execucao
+para `paused_idle` e limpa a transicao indisponivel anterior. Hook tardio nao
+restaura o rotulo removido. Um novo `start-task` rearma a regra para um novo
+ciclo; capacidade ja disponivel nao provoca envio.
 
 A Strategy e a Abstract Factory possuem hoje somente a familia Codex. Gemini e
 Claude permanecem extensoes fail-closed ate existir fonte documentada de

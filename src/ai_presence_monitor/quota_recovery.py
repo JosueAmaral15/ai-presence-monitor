@@ -19,13 +19,14 @@ from .control import (
     ControlStore,
     QuotaRecoveryRule,
 )
-from .store import PresenceStore
+from .store import PresenceStore, WorkerState
 
 QuotaWindowState = Literal["available", "exhausted", "unknown"]
 QuotaRecoveryRunState = Literal[
     "disabled",
     "automation_disabled",
     "armed",
+    "paused_idle",
     "waiting_for_availability",
     "waiting_for_session",
     "dispatch_started",
@@ -109,6 +110,48 @@ def replace_quota_recovery_rules(
     return replace(settings, quota_recovery_rules=tuple(rules))
 
 
+def synchronize_quota_recovery_task_state(
+    store: ControlStore,
+    *,
+    profile_id: str,
+    active_task: bool,
+) -> ControlSettings:
+    settings = store.load(profile_id)
+    changed = False
+    rules: list[QuotaRecoveryRule] = []
+    for rule in settings.quota_recovery_rules:
+        if not rule.enabled:
+            rules.append(rule)
+            continue
+        target_state = "armed" if active_task else "paused_idle"
+        if (
+            rule.last_state == target_state
+            and rule.exhausted_observed_at is None
+            and rule.last_attempt_at is None
+            and rule.last_dispatch_at is None
+        ):
+            rules.append(rule)
+            continue
+        if active_task and rule.last_state != "paused_idle":
+            rules.append(rule)
+            continue
+        rules.append(
+            replace(
+                rule,
+                last_state=target_state,
+                exhausted_observed_at=None,
+                last_attempt_at=None,
+                last_dispatch_at=None,
+            )
+        )
+        changed = True
+    if not changed:
+        return settings
+    updated = replace(settings, quota_recovery_rules=tuple(rules))
+    store.save(updated, profile_id)
+    return updated
+
+
 def unified_availability_rule(
     settings: ControlSettings,
 ) -> QuotaRecoveryRule | None:
@@ -175,9 +218,15 @@ def enabled_quota_recovery_targets(
     targets: list[QuotaRecoveryTarget] = []
     for profile_id in control_store.list_profile_ids():
         settings = control_store.load(profile_id)
-        if not settings.task_automation_enabled:
+        worker = presence_store.get_worker(profile_id)
+        if not _worker_has_active_task(worker):
+            synchronize_quota_recovery_task_state(
+                control_store,
+                profile_id=profile_id,
+                active_task=False,
+            )
             continue
-        if presence_store.get_worker(profile_id) is None:
+        if not settings.task_automation_enabled:
             continue
         if any(rule.enabled for rule in settings.quota_recovery_rules):
             targets.append(QuotaRecoveryTarget(profile_id))
@@ -259,7 +308,23 @@ def process_quota_recovery_snapshot(
     client: CodexQueueClient,
     session_validator: Callable[[str], SessionTargetState] | None = None,
 ) -> tuple[QuotaRecoveryRunResult, ...]:
-    settings = store.load(profile_id)
+    worker = presence_store.get_worker(profile_id)
+    if not _worker_has_active_task(worker):
+        settings = synchronize_quota_recovery_task_state(
+            store,
+            profile_id=profile_id,
+            active_task=False,
+        )
+        return tuple(
+            QuotaRecoveryRunResult(profile_id, rule.window, "paused_idle")
+            for rule in settings.quota_recovery_rules
+            if rule.enabled
+        )
+    settings = synchronize_quota_recovery_task_state(
+        store,
+        profile_id=profile_id,
+        active_task=True,
+    )
     if not settings.task_automation_enabled:
         return tuple(
             QuotaRecoveryRunResult(profile_id, rule.window, "automation_disabled")
@@ -316,6 +381,21 @@ def process_quota_recovery_snapshot(
                     profile_id,
                     original.window,
                     "waiting_for_session",
+                )
+            )
+            continue
+
+        if not _worker_has_active_task(presence_store.get_worker(profile_id)):
+            settings = synchronize_quota_recovery_task_state(
+                store,
+                profile_id=profile_id,
+                active_task=False,
+            )
+            results.append(
+                QuotaRecoveryRunResult(
+                    profile_id,
+                    original.window,
+                    "paused_idle",
                 )
             )
             continue
@@ -385,6 +465,14 @@ def process_quota_recovery_snapshot(
             QuotaRecoveryRunResult(profile_id, original.window, result.state)
         )
     return tuple(results)
+
+
+def _worker_has_active_task(worker: WorkerState | None) -> bool:
+    return bool(
+        worker is not None
+        and worker.status == "active"
+        and worker.current_task
+    )
 
 
 def _window_name(window: RateLimitWindowSnapshot | None) -> str | None:

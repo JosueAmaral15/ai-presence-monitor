@@ -2,6 +2,27 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 081 - Pausar Availability Recovery depois de `finish`
+
+**Prioridade**: Critica
+**Status**: concluida localmente em 0.15.5; upgrade do runtime nao executado
+**Plano**: `docs/planning/TASK-081-availability-recovery-finished-task.md`
+**Objetivo**: impedir que a volta de capacidade envie uma continuacao para uma
+tarefa que o usuario ja encerrou explicitamente.
+
+- [x] Exigir worker ativo com rotulo de tarefa aceito antes de observar ou enviar.
+- [x] Persistir `paused_idle` e limpar a transicao pendente no `finish`.
+- [x] Rearmar somente quando uma nova tarefa for iniciada explicitamente.
+- [x] Cobrir hooks tardios, polling desnecessario e novo ciclo de recuperacao.
+- [x] Atualizar documentacao e executar o gate completo.
+
+**Evidencia (2026-12-17)**: 561 testes passaram com cobertura global de 87%;
+Ruff, mypy, sintaxe shell, MkDocs estrito, sdist, wheel e
+`git diff --check` passaram. O candidato Debian isolado `0.15.5-1` passou na
+verificacao completa, incluindo smoke de comando e schema. A janela Qt de
+preferencias renderizou corretamente. Nenhum upgrade do runtime, dispatch real
+ou publicacao foi executado.
+
 ### Task 080 - Produto de documentacao e atualizacao Agensi
 
 **Prioridade**: Alta

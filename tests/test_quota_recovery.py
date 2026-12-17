@@ -15,7 +15,9 @@ from ai_presence_monitor.quota_recovery import (
     classify_quota_windows,
     configure_quota_recovery_rule,
     observe_quota_recovery_once,
+    process_quota_recovery_snapshot,
     replace_quota_recovery_rules,
+    synchronize_quota_recovery_task_state,
     unified_availability_rule,
 )
 from ai_presence_monitor.store import PresenceStore
@@ -76,6 +78,7 @@ class QuotaRecoveryTests(unittest.TestCase):
             ia_name="codex",
             protocol="protocol2",
             event_type="start",
+            task="accepted task",
         )
         return controls, presence
 
@@ -125,6 +128,168 @@ class QuotaRecoveryTests(unittest.TestCase):
 
             self.assertEqual(result.rule_results[0].state, "armed")
             self.assertEqual(client.calls, [])
+
+    def test_finish_cancels_cycle_until_a_new_task_has_a_new_recovery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            controls, presence = self.make_stores(Path(tmp))
+            rule = replace(
+                configure_quota_recovery_rule(
+                    None,
+                    window="availability",
+                    enabled=True,
+                    thread_id="session-1",
+                    text="resume accepted work",
+                ),
+                last_state="waiting_for_availability",
+                exhausted_observed_at=900.0,
+            )
+            controls.save(
+                replace_quota_recovery_rules(
+                    ControlSettings(
+                        task_automation_enabled=True,
+                        native_input_enabled=True,
+                    ),
+                    [rule],
+                ),
+                "worker-1",
+            )
+            presence.record_event(
+                worker_id="worker-1",
+                computer="computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="finish",
+            )
+            client = FakeClient()
+
+            after_finish = observe_quota_recovery_once(
+                control_store=controls,
+                presence_store=presence,
+                now=1_000.0,
+                reader=lambda **_: self.fail("idle worker must not read capacity"),
+                client=client,  # type: ignore[arg-type]
+            )
+            paused = controls.load("worker-1").quota_recovery_rules[0]
+
+            self.assertEqual(after_finish.targets, ())
+            self.assertEqual(paused.last_state, "paused_idle")
+            self.assertIsNone(paused.exhausted_observed_at)
+            self.assertIsNone(paused.last_attempt_at)
+            self.assertIsNone(paused.last_dispatch_at)
+            self.assertEqual(client.calls, [])
+
+            presence.record_event(
+                worker_id="worker-1",
+                computer="computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="touch",
+                message="late hook",
+            )
+            late_hook = observe_quota_recovery_once(
+                control_store=controls,
+                presence_store=presence,
+                now=1_100.0,
+                reader=lambda **_: self.fail("unlabeled worker must not read capacity"),
+                client=client,  # type: ignore[arg-type]
+            )
+            self.assertEqual(late_hook.targets, ())
+
+            presence.record_event(
+                worker_id="worker-1",
+                computer="computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="start",
+                task="new accepted task",
+            )
+            synchronize_quota_recovery_task_state(
+                controls,
+                profile_id="worker-1",
+                active_task=True,
+            )
+            initial_available = observe_quota_recovery_once(
+                control_store=controls,
+                presence_store=presence,
+                now=1_200.0,
+                reader=lambda **_: snapshot(five_hour=0, weekly=0),
+                client=client,  # type: ignore[arg-type]
+            )
+            exhausted = observe_quota_recovery_once(
+                control_store=controls,
+                presence_store=presence,
+                now=1_300.0,
+                reader=lambda **_: replace(
+                    snapshot(five_hour=100, weekly=100),
+                    ordinary_usage_allowed=False,
+                ),
+                client=client,  # type: ignore[arg-type]
+            )
+            recovered = observe_quota_recovery_once(
+                control_store=controls,
+                presence_store=presence,
+                now=1_400.0,
+                reader=lambda **_: snapshot(five_hour=0, weekly=0),
+                client=client,  # type: ignore[arg-type]
+            )
+
+            self.assertEqual(initial_available.rule_results[0].state, "armed")
+            self.assertEqual(
+                exhausted.rule_results[0].state,
+                "waiting_for_availability",
+            )
+            self.assertEqual(recovered.rule_results[0].state, "dispatch_started")
+            self.assertEqual(client.calls, [("session-1", "resume accepted work")])
+
+    def test_snapshot_processing_rechecks_finished_worker_before_dispatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            controls, presence = self.make_stores(Path(tmp))
+            rule = replace(
+                configure_quota_recovery_rule(
+                    None,
+                    window="availability",
+                    enabled=True,
+                    thread_id="session-1",
+                    text="must not send",
+                ),
+                last_state="waiting_for_availability",
+                exhausted_observed_at=900.0,
+            )
+            controls.save(
+                replace_quota_recovery_rules(
+                    ControlSettings(
+                        task_automation_enabled=True,
+                        native_input_enabled=True,
+                    ),
+                    [rule],
+                ),
+                "worker-1",
+            )
+            presence.record_event(
+                worker_id="worker-1",
+                computer="computer",
+                ia_name="codex",
+                protocol="protocol2",
+                event_type="finish",
+            )
+            client = FakeClient()
+
+            results = process_quota_recovery_snapshot(
+                store=controls,
+                presence_store=presence,
+                profile_id="worker-1",
+                window_states={"availability": "available"},
+                checked_at=1_000.0,
+                client=client,  # type: ignore[arg-type]
+                session_validator=lambda _: "available",
+            )
+
+            self.assertEqual(results[0].state, "paused_idle")
+            self.assertEqual(client.calls, [])
+            self.assertEqual(
+                controls.load("worker-1").quota_recovery_rules[0].last_state,
+                "paused_idle",
+            )
 
     def test_unified_recovery_waits_for_session_then_dispatches_once(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

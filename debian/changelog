@@ -1,4 +1,12 @@
-ai-presence-monitor (0.15.4-2) UNRELEASED; urgency=medium
+ai-presence-monitor (0.15.5-2) UNRELEASED; urgency=medium
+
+  * Pause Availability Recovery after an accepted task finishes.
+  * Require an active labeled task before capacity polling or dispatch.
+  * Rearm only for a later task and a new capacity recovery cycle.
+
+ -- Josue Amaral <josueamaral15@gmail.com>  Thu, 17 Dec 2026 12:30:00 -0300
+
+ai-presence-monitor (0.15.4-2) unstable; urgency=medium
 
   * Add explicit project task registration and status commands.
   * Add packaged desktop icon and maximizable tray dialogs.

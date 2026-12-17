@@ -341,6 +341,46 @@ class CliBehaviorTests(unittest.TestCase):
                     self.assertEqual(_record_event(args, config, "touch"), 0)
                 send_point.assert_called_once()
 
+    def test_finish_pauses_availability_recovery_for_current_worker(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = replace(make_config(root), control_path=root / "control.json")
+            args = event_args(root)
+            worker_id, _, _, _ = _identity(args, config)
+            recovery = QuotaRecoveryRule(
+                window="availability",
+                enabled=True,
+                thread_id="session-1",
+                text="resume",
+                last_state="waiting_for_availability",
+                exhausted_observed_at=900.0,
+            )
+            controls = ControlStore.from_config(config)
+            controls.save(
+                ControlSettings(
+                    task_automation_enabled=True,
+                    native_input_enabled=True,
+                    quota_recovery_rules=(recovery,),
+                ),
+                worker_id,
+            )
+
+            with patch("ai_presence_monitor.cli.Notifier.send_point"), redirect_stdout(
+                StringIO()
+            ):
+                self.assertEqual(_record_event(args, config, "start"), 0)
+                self.assertEqual(_record_event(args, config, "finish"), 0)
+
+            saved = controls.load(worker_id).quota_recovery_rules[0]
+            worker = PresenceStore(config.db_path).get_worker(worker_id)
+            self.assertIsNotNone(worker)
+            assert worker is not None
+            self.assertEqual(worker.status, "idle")
+            self.assertIsNone(worker.current_task)
+            self.assertTrue(saved.enabled)
+            self.assertEqual(saved.last_state, "paused_idle")
+            self.assertIsNone(saved.exhausted_observed_at)
+
     def test_monitor_once_and_continuous_interrupt(self) -> None:
         args = argparse.Namespace(once=True, interval=None, dry_run=True)
         with tempfile.TemporaryDirectory() as tmp:

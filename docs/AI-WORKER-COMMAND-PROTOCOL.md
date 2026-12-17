@@ -181,9 +181,12 @@ O mesmo servico processa a aba humana **Availability recovery**, mas ela e um
 mecanismo independente de Prompt Rules. Um AI-worker nao pode habilitar,
 rearmar nem redirecionar essa regra. O envio exige uma transicao agregada de
 indisponivel para disponivel, `task-automation`, entrada nativa e uma nova
-validacao read-only da sessao exata. Disponibilidade inicial, inatividade e
-estado desconhecido nao autorizam entrada. `waiting_for_session` nao autoriza
-fallback GUI; falha ou incerteza de transporte nao deve ser repetida.
+validacao read-only da sessao exata. O worker precisa estar ativo e manter um
+rotulo de tarefa aceita. `finish` muda a regra para `paused_idle`, cancela a
+transicao pendente e exige um novo `start-task` seguido por novo ciclo de
+indisponibilidade. Disponibilidade inicial, inatividade e estado desconhecido
+nao autorizam entrada. `waiting_for_session` nao autoriza fallback GUI; falha
+ou incerteza de transporte nao deve ser repetida.
 
 Uma IA pode consultar a trilha sanitizada sem alterar regras ou presenca:
 

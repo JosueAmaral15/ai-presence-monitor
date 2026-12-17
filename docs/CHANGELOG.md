@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased - v0.15.4
+## Unreleased - v0.15.5
+
+- Paused Availability Recovery after `finish` while preserving the user's
+  provider, exact session, message and enabled checkbox.
+- Required an active worker with an accepted task label before provider polling
+  or recovery dispatch, preventing late hooks from reviving completed work.
+- Added the persisted `paused_idle` state and required a new task plus a new
+  unavailable-to-available cycle before continuation.
+
+## 2026-12-16 - v0.15.4
 
 - Added a packaged AI Presence Monitor icon and standard minimize, maximize and
   close controls to the Preferences and Agent Chat windows.

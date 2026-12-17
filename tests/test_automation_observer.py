@@ -54,6 +54,7 @@ class AutomationObserverTests(unittest.TestCase):
                 ia_name="codex",
                 protocol="protocol2",
                 event_type="start",
+                task="accepted recovery task",
             )
             prompt = configure_prompt_rule(
                 None,
@@ -212,6 +213,7 @@ class AutomationObserverTests(unittest.TestCase):
                 ia_name="codex",
                 protocol="protocol2",
                 event_type="start",
+                task="accepted token task",
             )
             quota = configure_quota_recovery_rule(
                 None,
@@ -355,6 +357,7 @@ class AutomationObserverTests(unittest.TestCase):
                 ia_name="codex",
                 protocol="protocol2",
                 event_type="start",
+                task="accepted combined task",
             )
             prompt = configure_prompt_rule(
                 None,

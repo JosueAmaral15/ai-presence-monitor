@@ -484,6 +484,25 @@ session at that instant; it does not prove the graphical view is open or that a
 later queue process will complete. Only a returned unique marker and later
 canonical hooks provide E2E processing evidence.
 
+## Task 081 - Availability Recovery task lifecycle gate
+
+- [x] Capacity polling requires an active worker with a non-empty accepted task.
+- [x] `finish` preserves user configuration but clears the pending recovery
+      cycle and persists `paused_idle`.
+- [x] A late hook without a task label cannot re-enable provider polling or
+      native transport.
+- [x] A new `start-task` rearms the rule without treating initial availability
+      as a recovery transition.
+- [x] Worker eligibility is checked again immediately before dispatch.
+
+### Residual risk
+
+Worker state and native transport are separate processes, so an operating-system
+scheduling race can still exist if `finish` and an already-started transport
+occur at the same instant. The observer checks eligibility before provider
+polling and again before claiming dispatch; audit records remain necessary for
+post-event diagnosis.
+
 ## Task 060 - Usage-gated red Prompt Rule ownership
 
 - [x] The background observer advances only rules that require Codex usage;

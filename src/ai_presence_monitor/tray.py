@@ -558,10 +558,16 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 "This is independent from Prompt rules. A message is sent only "
                 "after the provider reports capacity unavailable and later "
                 "available, and the exact session is validated again. Initial "
-                "availability and unknown evidence do not trigger it."
+                "availability and unknown evidence do not trigger it. Recovery "
+                "is paused when this project has no active accepted task."
             )
             recovery_note.setWordWrap(True)
             recovery_layout.addWidget(recovery_note)
+            self.availability_status = QLabel(
+                self._availability_status(recovery_rule)
+            )
+            self.availability_status.setWordWrap(True)
+            recovery_layout.addWidget(self.availability_status)
             recovery_layout.addStretch()
 
             self.profile.currentIndexChanged.connect(self._load_selected_profile)
@@ -612,12 +618,31 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 if recovery_rule
                 else DEFAULT_AVAILABILITY_RECOVERY_TEXT
             )
+            self.availability_status.setText(
+                self._availability_status(recovery_rule)
+            )
 
         @staticmethod
         def _availability_rule(
             settings: ControlSettings,
         ) -> QuotaRecoveryRule | None:
             return unified_availability_rule(settings)
+
+        @staticmethod
+        def _availability_status(rule: QuotaRecoveryRule | None) -> str:
+            if rule is None or not rule.enabled:
+                return "Status: disabled."
+            labels = {
+                "paused_idle": "paused until a new accepted task starts",
+                "armed": "armed for a new unavailable-to-available cycle",
+                "waiting_for_availability": "waiting for capacity to return",
+                "waiting_for_session": "waiting for the exact session",
+                "dispatching": "dispatch claimed",
+                "dispatch_started": "transport started; awaiting later evidence",
+                "input_emitted": "input emitted; awaiting later evidence",
+                "failed_or_uncertain": "last attempt failed or was uncertain",
+            }
+            return f"Status: {labels.get(rule.last_state, rule.last_state)}."
 
         def _rules_for_settings(
             self,

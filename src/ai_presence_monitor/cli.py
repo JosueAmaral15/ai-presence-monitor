@@ -83,6 +83,7 @@ from .protocols import (
     get_protocol,
     should_escalate,
 )
+from .quota_recovery import synchronize_quota_recovery_task_state
 from .recovery_coordinator import recover_diagnostic_incident
 from .remote_questions import (
     RemoteQuestionError,
@@ -469,6 +470,12 @@ def _record_event(args: argparse.Namespace, config: AppConfig, event_type: str) 
         message=message,
         task=args.task,
     )
+    if event_type in {"start", "finish"}:
+        synchronize_quota_recovery_task_state(
+            ControlStore.from_config(config),
+            profile_id=worker_id,
+            active_task=worker.status == "active" and bool(worker.current_task),
+        )
 
     should_notify = event_type != "touch" or getattr(args, "notify", False)
     if should_notify:
@@ -507,6 +514,11 @@ def _start_task(args: argparse.Namespace, config: AppConfig) -> int:
         event_type="start",
         message=message,
         task=task,
+    )
+    synchronize_quota_recovery_task_state(
+        ControlStore.from_config(config),
+        profile_id=worker_id,
+        active_task=True,
     )
     try:
         Notifier(config, dry_run=args.dry_run).send_point("start", worker, message)

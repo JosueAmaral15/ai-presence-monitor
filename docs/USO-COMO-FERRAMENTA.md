@@ -376,6 +376,14 @@ a regra em `waiting_for_session`, sem emitir input. O estado e gravado como
 `dispatching` antes do transporte. Falha ou incerteza do transporte fica em
 `failed_or_uncertain` ate um novo ciclo real de indisponibilidade.
 
+A regra so consulta capacidade e envia quando o worker exato esta `active` e
+possui um rotulo de tarefa aceita. `finish` preserva provider, sessao, mensagem
+e checkbox, mas grava `paused_idle` e limpa esgotamento, tentativa e envio do
+ciclo anterior. Hook tardio pode registrar atividade tecnica, mas nao restaura
+o rotulo removido; por isso nao reativa a recuperacao. Um novo `start-task`
+muda a regra para `armed`, exigindo nova indisponibilidade antes de qualquer
+envio.
+
 O recurso exige **Enable task automation**, **Enable native Codex input**, uma
 sessao exata e o mesmo componente continuo usado pelas regras condicionadas a
 uso:
@@ -385,9 +393,11 @@ ai-presence install-background-service --component prompt-rule-observer
 systemctl --user enable --now ai-presence-prompt-rule-observer.service
 ```
 
-Inatividade, alerta vermelho, fim de expediente e `finish` nao sao evidencias
-de indisponibilidade. O observer consulta apenas metadados sanitizados e nao
-usa mouse, teclado, Discord ou atividade sintetica.
+Inatividade, alerta vermelho e fim de expediente nao sao evidencias de
+indisponibilidade. `finish` encerra o ciclo de Availability Recovery e impede
+consulta de capacidade para aquele perfil enquanto nao houver nova tarefa. O
+observer consulta apenas metadados sanitizados e nao usa mouse, teclado,
+Discord ou atividade sintetica.
 
 `ai-presence control show --json` informa somente provedor, escopo legado,
 habilitacao e estado. Sessao exata e texto nao aparecem nesse relatorio.
