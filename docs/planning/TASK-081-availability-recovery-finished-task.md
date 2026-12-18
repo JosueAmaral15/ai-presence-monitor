@@ -62,8 +62,12 @@ Validated on 2026-12-17:
 - the Qt preferences dialog rendered successfully with the Availability
   Recovery status integration present.
 
-The source candidate is validated but was not installed. Replacing the live
-`0.15.4` runtime remains a separately authorized transactional upgrade.
+The source candidate was subsequently installed on 2026-12-18 through one
+explicitly authorized transaction. The dry-run returned `would_upgrade`; the
+real transaction completed from `0.15.4` to `0.15.5` and preserved a verified
+rollback wheel, database snapshot and manifest in the managed backup root.
+Postflight confirmed schema 5 integrity, five Codex hooks, Codex queue, all
+three managed services and the restarted tray on `0.15.5`.
 
 ## Rollback
 

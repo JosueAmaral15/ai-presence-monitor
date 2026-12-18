@@ -5,7 +5,7 @@
 ### Task 081 - Pausar Availability Recovery depois de `finish`
 
 **Prioridade**: Critica
-**Status**: concluida localmente em 0.15.5; upgrade do runtime nao executado
+**Status**: concluida e instalada em 0.15.5
 **Plano**: `docs/planning/TASK-081-availability-recovery-finished-task.md`
 **Objetivo**: impedir que a volta de capacidade envie uma continuacao para uma
 tarefa que o usuario ja encerrou explicitamente.
@@ -20,8 +20,14 @@ tarefa que o usuario ja encerrou explicitamente.
 Ruff, mypy, sintaxe shell, MkDocs estrito, sdist, wheel e
 `git diff --check` passaram. O candidato Debian isolado `0.15.5-1` passou na
 verificacao completa, incluindo smoke de comando e schema. A janela Qt de
-preferencias renderizou corretamente. Nenhum upgrade do runtime, dispatch real
-ou publicacao foi executado.
+preferencias renderizou corretamente.
+
+**Upgrade (2026-12-18)**: o bundle limpo do commit `f622852` passou na
+verificacao completa. O preflight retornou `would_upgrade` e uma unica
+transacao autorizada concluiu `0.15.4 -> 0.15.5`, com manifesto e rollback no
+diretorio privado gerenciado. O postflight confirmou schema 5 integro, cinco
+hooks Codex, Codex queue, os tres servicos ativos e a bandeja reiniciada em
+`0.15.5`. Nenhum dispatch real ou publicacao foi executado.
 
 ### Task 080 - Produto de documentacao e atualizacao Agensi
 
