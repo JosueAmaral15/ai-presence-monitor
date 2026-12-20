@@ -2,6 +2,24 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 082 - Promocao privada Linux 0.15.5 para `main`
+
+**Prioridade**: Critica
+**Status**: em andamento; candidato documental em preparacao
+**Plano**: `docs/planning/TASK-082-release-0155-main-promotion.md`
+**Objetivo**: validar o commit exato da versao instalada 0.15.5 e promover
+`develop` para `main` por fast-forward, sem tag ou publicacao externa.
+
+- [ ] Alinhar README, changelog e guias standalone com 0.15.5.
+- [ ] Registrar excecao privada especifica para o CI bloqueado por cobranca.
+- [ ] Passar quality gate, matriz Python e bundle limpo no commit exato.
+- [ ] Passar verificacao Debian, lintian e matriz de containers suportada.
+- [ ] Confirmar runtime, schema, hooks, servicos, bandeja e `paused_idle`.
+- [ ] Satisfazer o gate operacional de rollback ou parar para autorizacao
+      destrutiva explicita.
+- [ ] Promover o mesmo commit por fast-forward para `develop` e `main`.
+- [ ] Validar o estado remoto e registrar a evidencia final.
+
 ### Task 081 - Pausar Availability Recovery depois de `finish`
 
 **Prioridade**: Critica

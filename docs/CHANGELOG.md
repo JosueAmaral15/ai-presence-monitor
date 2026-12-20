@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased - v0.15.5
+## 2026-12-20 - v0.15.5
 
 - Paused Availability Recovery after `finish` while preserving the user's
   provider, exact session, message and enabled checkbox.

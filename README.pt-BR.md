@@ -79,13 +79,13 @@ Guia detalhado do `.env` e dos dados necessarios:
 - [docs/SUPPORT.md](docs/SUPPORT.md)
 - [docs/RELEASING.md](docs/RELEASING.md)
 
-Na release Linux 0.15.2, valide o sidecar do arquivo canonico, o bundle
+Na release Linux 0.15.5, valide o sidecar do arquivo canonico, o bundle
 extraido e use o instalador incluido:
 
 ```bash
 sha256sum -c SHA256SUMS
 python3 verify_release.py .
-./install-linux.sh --wheel ./ai_presence_monitor-0.15.2-py3-none-any.whl
+./install-linux.sh --wheel ./ai_presence_monitor-0.15.5-py3-none-any.whl
 ai-presence --version
 ```
 

@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12-20 - Private Linux 0.15.5 may use a version-specific hosted-CI exception
+
+**Decision**: permit the private Linux 0.15.5 candidate to advance from
+`develop` to `main` only after the exact committed candidate passes the full
+local quality gate, Python 3.10/3.11/3.12 matrix, clean release verification,
+Debian checks and required operational gates.
+
+**Reason**: hosted Quality run
+[`50278537179`](https://github.com/JosueAmaral15/ai-presence-monitor/actions/runs/50278537179)
+targeted `develop` commit `59e7fc2`, but its three Linux jobs and Debian-source
+job each executed zero steps. GitHub annotated the jobs with an account-level
+billing lock, so the run is an external failure and supplies no test evidence.
+The owner explicitly requested completion of the private `develop` to `main`
+promotion while that account condition remains unresolved.
+
+**Limit**: the exception is limited to this private Linux 0.15.5 main
+promotion. It does not mark hosted CI as passed and does not authorize a tag,
+GitHub Release, public artifact publication, PPA upload, Windows production
+support or an exception for another version. Roadmap features that remain
+disabled, such as hosted encrypted synchronization, are not claimed as
+production-ready by this promotion.
+
 ## 2026-11-30 - Merge remote chat as an additive local projection
 
 **Decision**: validated remote records create new local `sync` messages and a
