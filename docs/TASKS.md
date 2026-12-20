@@ -5,7 +5,7 @@
 ### Task 082 - Promocao privada Linux 0.15.5 para `main`
 
 **Prioridade**: Critica
-**Status**: em andamento; gates locais concluidos, promocao pendente
+**Status**: concluida; 0.15.5 promovida para `develop` e `main`
 **Plano**: `docs/planning/TASK-082-release-0155-main-promotion.md`
 **Objetivo**: validar o commit exato da versao instalada 0.15.5 e promover
 `develop` para `main` por fast-forward, sem tag ou publicacao externa.
@@ -17,8 +17,8 @@
 - [x] Confirmar runtime, schema, hooks, servicos e bandeja.
 - [x] Validar artefatos e preflight de rollback sem restaurar o snapshot antigo;
       preservar dados atuais por decisao explicita do proprietario.
-- [ ] Promover o mesmo commit por fast-forward para `develop` e `main`.
-- [ ] Validar o estado remoto e registrar a evidencia final.
+- [x] Promover o mesmo commit por fast-forward para `develop` e `main`.
+- [x] Validar o estado remoto e registrar a evidencia final.
 
 **Evidencia pre-promocao (2026-12-20)**: 561 testes diretos e 561 com cobertura
 passaram, com cobertura global de 87%; Ruff, mypy, sintaxe shell, MkDocs
@@ -30,6 +30,14 @@ preflight autenticado retornou `would_rollback`; o rollback destrutivo nao foi
 executado para nao descartar registros posteriores ao snapshot de 18 de
 dezembro. O CI hospedado continua como falha externa de zero etapas, coberta
 somente pela excecao privada e especifica desta versao.
+
+**Promocao (2026-12-20)**: a branch de tarefa, `develop` e `main` foram
+publicadas por fast-forward em `cd44f74`, o mesmo commit aprovado pelo release
+gate e pelas matrizes Debian. Os tres refs remotos foram lidos novamente e
+coincidiram exatamente. Nenhuma tag, GitHub Release, publicacao de artefato ou
+rollback foi executado. Os novos workflows hospedados foram disparados, mas
+continuam sujeitos ao bloqueio externo documentado e nao substituem a evidencia
+local.
 
 ### Task 081 - Pausar Availability Recovery depois de `finish`
 

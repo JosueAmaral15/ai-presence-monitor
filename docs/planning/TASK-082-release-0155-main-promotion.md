@@ -77,3 +77,17 @@ after a dry-run and explicit one-operation authorization with database restore.
 - Hosted Quality run `50278537179` remains a zero-step external failure caused
   by the GitHub account billing lock. The version-specific private exception
   records that missing evidence without calling it a pass.
+
+## Promotion Result
+
+On 2026-12-20, task branch `RELEASE-0.15.5-main-promotion`, `develop` and
+`main` were pushed by fast-forward to `cd44f74`. A subsequent `ls-remote`
+inspection confirmed that all three remote refs resolved to that exact commit.
+No tag, GitHub Release, artifact publication, database restore or runtime
+downgrade was performed. GitHub queued fresh Quality runs for the task branch,
+`develop` and `main`; they remain external observations under the documented
+billing-lock exception and are not counted as passing gates.
+
+This closeout is documentation-only. It must pass strict documentation,
+repository quality checks and fast-forward ancestry before it is propagated to
+`develop` and `main` as the final release record.
