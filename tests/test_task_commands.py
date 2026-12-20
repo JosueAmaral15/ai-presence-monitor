@@ -9,9 +9,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
+from test_cli import make_config
+
 from ai_presence_monitor.cli import _set_task, _start_task, _task_status, build_parser
 from ai_presence_monitor.store import PresenceStore
-from tests.test_cli import make_config
 
 
 class TaskCommandTests(unittest.TestCase):
