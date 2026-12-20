@@ -5,20 +5,31 @@
 ### Task 082 - Promocao privada Linux 0.15.5 para `main`
 
 **Prioridade**: Critica
-**Status**: em andamento; candidato documental em preparacao
+**Status**: em andamento; gates locais concluidos, promocao pendente
 **Plano**: `docs/planning/TASK-082-release-0155-main-promotion.md`
 **Objetivo**: validar o commit exato da versao instalada 0.15.5 e promover
 `develop` para `main` por fast-forward, sem tag ou publicacao externa.
 
-- [ ] Alinhar README, changelog e guias standalone com 0.15.5.
-- [ ] Registrar excecao privada especifica para o CI bloqueado por cobranca.
-- [ ] Passar quality gate, matriz Python e bundle limpo no commit exato.
-- [ ] Passar verificacao Debian, lintian e matriz de containers suportada.
-- [ ] Confirmar runtime, schema, hooks, servicos, bandeja e `paused_idle`.
-- [ ] Satisfazer o gate operacional de rollback ou parar para autorizacao
-      destrutiva explicita.
+- [x] Alinhar README, changelog e guias standalone com 0.15.5.
+- [x] Registrar excecao privada especifica para o CI bloqueado por cobranca.
+- [x] Passar quality gate, matriz Python e bundle limpo no commit exato.
+- [x] Passar verificacao Debian, lintian e matrizes binarias e de fonte.
+- [x] Confirmar runtime, schema, hooks, servicos e bandeja.
+- [x] Validar artefatos e preflight de rollback sem restaurar o snapshot antigo;
+      preservar dados atuais por decisao explicita do proprietario.
 - [ ] Promover o mesmo commit por fast-forward para `develop` e `main`.
 - [ ] Validar o estado remoto e registrar a evidencia final.
+
+**Evidencia pre-promocao (2026-12-20)**: 561 testes diretos e 561 com cobertura
+passaram, com cobertura global de 87%; Ruff, mypy, sintaxe shell, MkDocs
+estrito, sdist, wheel, `git diff --check` e Python 3.10/3.11/3.12 passaram. Os
+pacotes Debian binario e de fonte passaram verificacao, `lintian`, checksums e
+instalacao isolada em Debian 12, Ubuntu 22.04 e Ubuntu 24.04. O runtime 0.15.5,
+schema 5, cinco hooks, fila Codex, tres observers e bandeja estao saudaveis. O
+preflight autenticado retornou `would_rollback`; o rollback destrutivo nao foi
+executado para nao descartar registros posteriores ao snapshot de 18 de
+dezembro. O CI hospedado continua como falha externa de zero etapas, coberta
+somente pela excecao privada e especifica desta versao.
 
 ### Task 081 - Pausar Availability Recovery depois de `finish`
 

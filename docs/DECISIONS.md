@@ -1,5 +1,25 @@
 # Decisions
 
+## 2026-12-20 - Preserve live data instead of rehearsing a destructive rollback
+
+**Decision**: do not restore the December 18 database snapshot solely to
+rehearse the 0.15.5 release rollback. Preserve the healthy installed 0.15.5
+runtime and all operational records created after that snapshot.
+
+**Reason**: the authenticated rollback wheel, database snapshot, manifest and
+checksums are present, and the read-only preflight returned `would_rollback`
+from 0.15.5 to 0.15.4. A real rehearsal would nevertheless replace the live
+database with an older snapshot and discard newer records. The owner explicitly
+requires preserving current improvements and data, and prefers diagnosis and
+repair with an explicit request for help before rollback.
+
+**Limit**: this decision is a data-preservation exception for the private Linux
+0.15.5 main promotion. It does not claim that a real manual rollback passed,
+does not weaken the two acknowledgements required by `rollback-upgrade`, and
+does not authorize rollback in a future incident. A future release may satisfy
+the recovery gate in an isolated operational environment with representative
+data and no live-record loss.
+
 ## 2026-12-20 - Private Linux 0.15.5 may use a version-specific hosted-CI exception
 
 **Decision**: permit the private Linux 0.15.5 candidate to advance from

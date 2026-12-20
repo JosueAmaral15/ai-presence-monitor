@@ -28,8 +28,9 @@ remain disabled roadmap work and are not release claims.
 6. Confirm installed 0.15.5 runtime, schema integrity, controls, five Codex
    hooks, managed services, tray and the completed worker's `paused_idle` state.
 7. Preserve the authenticated rollback wheel, database snapshot and completed
-   upgrade manifest. The documented destructive rollback rehearsal requires
-   separate explicit authorization before it may restore the database.
+   upgrade manifest. Validate rollback read-only, but preserve the live 0.15.5
+   database under the owner's explicit data-preservation decision rather than
+   restoring the older snapshot solely for a rehearsal.
 8. Fast-forward the exact candidate to `develop`, then `main`, push both and
    verify the remote refs. Do not create a tag, GitHub Release or public upload.
 9. Record final evidence on a follow-up task commit and repeat the exact-commit
@@ -51,3 +52,28 @@ Before source promotion, discard only this task branch if its gates fail.
 After promotion, use a new revert commit rather than rewriting shared history.
 Runtime rollback uses the managed 0.15.4 wheel, snapshot and manifest only
 after a dry-run and explicit one-operation authorization with database restore.
+
+## Gate Evidence
+
+- Commit `f417836` passed 561 direct tests, 561 coverage tests at 87%, Ruff,
+  mypy across 80 source files, shell syntax, strict MkDocs, sdist/wheel build,
+  `git diff --check` and the independent Python 3.10, 3.11 and 3.12 matrix.
+- The clean 0.15.5 bundle identified commit `f417836`; its standalone Debian
+  package passed the verifier and `lintian` with only the documented override.
+- The standalone package passed install, schema-5 initialization and removal
+  on Debian 12, Ubuntu 22.04 and Ubuntu 24.04. The Debian source package
+  `0.15.5-2`, checksums and source-built package passed the same distribution
+  matrix.
+- The installed runtime reports 0.15.5, schema 5 current with integrity `ok`,
+  strict doctor `ok`, five Codex hooks and Codex queue available. Monitor,
+  reply observer, prompt-rule observer and the single tray process are active
+  with zero restarts. The next-login tray entry now uses the canonical private
+  environment path.
+- The completed upgrade manifest retains authenticated 0.15.4 and 0.15.5
+  wheels plus the pre-upgrade database snapshot. The non-mutating rollback
+  preflight returned `would_rollback`. The owner rejected a destructive live
+  rehearsal because its December 18 snapshot would discard newer records; no
+  downgrade or database restoration was executed.
+- Hosted Quality run `50278537179` remains a zero-step external failure caused
+  by the GitHub account billing lock. The version-specific private exception
+  records that missing evidence without calling it a pass.
