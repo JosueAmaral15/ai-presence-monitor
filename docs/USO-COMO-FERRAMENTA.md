@@ -255,6 +255,18 @@ servico. Mensagens recebidas por sincronizacao nao podem ser reenfileiradas, o
 que impede ciclos entre dispositivos. Uma confirmacao do relay comprova somente
 transferencia duravel, nao processamento pelo agente.
 
+Na bandeja Linux, **Synchronize devices...** oferece o mesmo ciclo manual. O
+observer combina metadados sanitizados do app-server com hooks locais da sessao
+exata. Uma sessao aparece como ativa somente quando o worker continua ativo e
+um hook foi observado dentro da janela vermelha do protocolo: 30 minutos no
+Protocolo 1 e 15 minutos no Protocolo 2. Registros antigos continuam visiveis,
+mas nao sao classificados como ativos. O clique em **Synchronize now** autoriza
+um unico ciclo limitado.
+As duas senhas usam campos mascarados, sao apagadas da interface antes do inicio
+e nao sao salvas. A lista de sessoes e apenas informativa: a sincronizacao
+continua sendo por dispositivo e somente para mensagens criptografadas ja
+enfileiradas.
+
 ## Preparacao pelo Ser Humano
 
 1. Instale o pacote em ambiente virtual dedicado.

@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from dataclasses import asdict, dataclass
+from pathlib import PurePath
 from typing import Callable, Protocol
 
 
@@ -27,6 +28,15 @@ class ThreadSnapshot:
     thread_id: str
     status: str | None
     active_flags: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CodexThreadListItem:
+    thread_id: str
+    project_label: str
+    status: str | None
+    active_flags: tuple[str, ...]
+    updated_at: int | None
 
 
 @dataclass(frozen=True)
@@ -159,6 +169,7 @@ class CodexAppServerClient:
     ALLOWED_REQUEST_METHODS = frozenset(
         {
             "initialize",
+            "thread/list",
             "thread/read",
             "account/rateLimits/read",
             "thread/resume",
@@ -366,6 +377,24 @@ class CodexAppServerClient:
                 and _is_valid_identifier(params.get("threadId"))
                 and params.get("includeTurns") is False
             )
+        elif method == "thread/list":
+            valid = (
+                set(params)
+                == {
+                    "archived",
+                    "currentAccountOnly",
+                    "limit",
+                    "sortDirection",
+                    "sortKey",
+                    "useStateDbOnly",
+                }
+                and params.get("archived") is False
+                and params.get("currentAccountOnly") is True
+                and _is_bounded_list_limit(params.get("limit"))
+                and params.get("sortDirection") == "desc"
+                and params.get("sortKey") == "updated_at"
+                and params.get("useStateDbOnly") is True
+            )
         elif method == "account/rateLimits/read":
             valid = params == {"excludeResetCreditDetails": True}
         elif method == "thread/resume":
@@ -405,6 +434,45 @@ class CodexAppServerClient:
             )
         status, active_flags = _sanitize_thread_status(thread.get("status"))
         return ThreadSnapshot(clean_thread_id, status, active_flags)
+
+    def list_threads(self, *, limit: int = 100) -> tuple[CodexThreadListItem, ...]:
+        if not _is_bounded_list_limit(limit):
+            raise ValueError("limit must be between 1 and 100.")
+        result = self.request_read_only(
+            "thread/list",
+            {
+                "archived": False,
+                "currentAccountOnly": True,
+                "limit": limit,
+                "sortDirection": "desc",
+                "sortKey": "updated_at",
+                "useStateDbOnly": True,
+            },
+        )
+        raw_threads = result.get("data")
+        if not isinstance(raw_threads, list):
+            raise CodexAppServerError(
+                "Codex app-server thread/list returned no thread list."
+            )
+        threads: list[CodexThreadListItem] = []
+        seen: set[str] = set()
+        for raw_thread in raw_threads[:limit]:
+            thread = _mapping(raw_thread)
+            thread_id = _optional_identifier(thread.get("id"))
+            if thread_id is None or thread_id in seen:
+                continue
+            status, active_flags = _sanitize_thread_status(thread.get("status"))
+            threads.append(
+                CodexThreadListItem(
+                    thread_id=thread_id,
+                    project_label=_sanitize_project_label(thread.get("cwd")),
+                    status=status,
+                    active_flags=active_flags,
+                    updated_at=_optional_int(thread.get("updatedAt")),
+                )
+            )
+            seen.add(thread_id)
+        return tuple(threads)
 
     def read_rate_limits(self) -> RateLimitSnapshot:
         result = self.request_read_only(
@@ -509,6 +577,22 @@ def read_codex_thread(
         client = CodexAppServerClient(transport, request_timeout=request_timeout)
         client.initialize()
         return client.read_thread(thread_id)
+    finally:
+        transport.close()
+
+
+def list_codex_threads(
+    *,
+    limit: int = 100,
+    codex_executable: str = "codex",
+    request_timeout: float = 10.0,
+    transport_factory: Callable[[str], JsonRpcTransport] = SubprocessJsonRpcTransport,
+) -> tuple[CodexThreadListItem, ...]:
+    transport = transport_factory(codex_executable)
+    try:
+        client = CodexAppServerClient(transport, request_timeout=request_timeout)
+        client.initialize()
+        return client.list_threads(limit=limit)
     finally:
         transport.close()
 
@@ -706,6 +790,19 @@ def _optional_bool(value: object) -> bool | None:
 
 def _optional_int(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _is_bounded_list_limit(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 100
+
+
+def _sanitize_project_label(value: object) -> str:
+    if not isinstance(value, str) or not value or len(value) > 4096:
+        return "unknown project"
+    label = PurePath(value).name.strip()
+    if not label or len(label) > 128 or any(ord(character) < 32 for character in label):
+        return "unknown project"
+    return label
 
 
 def _classify_rpc_error(value: object) -> str:

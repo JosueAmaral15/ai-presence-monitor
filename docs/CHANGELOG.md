@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added a read-only Codex session subject/observer that combines sanitized
+  current-account metadata with recent verified hook activity.
+- Added **Synchronize devices...** to the Linux tray for one explicitly
+  user-triggered, bounded encrypted push/pull/merge cycle. Passphrases stay in
+  password-mode fields, are cleared before work starts and are never persisted.
+- Made repeated Prompt Rule states show the most recent confirmed dispatch and
+  send count instead of making a later usage gate look like a missed threshold.
+
 ## 2026-12-20 - v0.15.5
 
 - Paused Availability Recovery after `finish` while preserving the user's

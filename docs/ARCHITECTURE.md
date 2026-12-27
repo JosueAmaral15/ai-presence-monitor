@@ -609,6 +609,24 @@ Imported `sync_record` messages cannot be enqueued again, preventing forwarding
 loops. Both real commands require invocation-level authorization and no command
 enables background execution.
 
+The Linux tray adds a manual application layer over the same service. A
+`CodexSessionSubject` reads allowlisted `thread/list` metadata and overlays it
+with exact-session hooks from `PresenceStore`. It notifies GUI observers only
+when the sanitized snapshot changes. A worker must still be active and its
+session hook must remain inside that worker protocol's red-inactivity window
+(30 minutes for Protocol 1 and 15 for Protocol 2) before the GUI labels that
+session active. This avoids treating standalone app-server `notLoaded` history
+or stale workers as live execution.
+
+`SynchronizationDialog` is an observer, not a scheduler. Its explicit button
+builds `SyncApplicationService` for one bounded cycle on a worker thread. The
+session list does not scope that cycle: synchronization remains device-wide for
+already queued encrypted chat records. Password fields are cleared before the
+thread starts and the dialog cannot close until the cycle returns. No background
+sync, daemon remote control or implicit authorization is introduced.
+Session refresh runs on a separate read-only worker thread and reaches Qt only
+through queued signals, so an app-server timeout does not freeze the interface.
+
 ## Continue Integrado
 
 ```text

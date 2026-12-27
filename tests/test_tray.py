@@ -11,9 +11,14 @@ from ai_presence_monitor.codex_input import (
     CodexInputResult,
     send_native_message,
 )
-from ai_presence_monitor.control import ControlSettings
+from ai_presence_monitor.control import ControlSettings, PromptRule
 from ai_presence_monitor.platform_integration import UnsupportedPlatformError
-from ai_presence_monitor.tray import build_parser, dispatch_tray_message, run_tray
+from ai_presence_monitor.tray import (
+    build_parser,
+    describe_prompt_rule_status,
+    dispatch_tray_message,
+    run_tray,
+)
 
 
 class FakeClient:
@@ -55,6 +60,7 @@ class TrayMessageTests(unittest.TestCase):
                 "--check-chat",
                 "--check-preferences",
                 "--check-documentation",
+                "--check-sync",
                 "--screenshot",
                 "/tmp/tray.png",
             ]
@@ -64,6 +70,7 @@ class TrayMessageTests(unittest.TestCase):
         self.assertTrue(args.check_chat)
         self.assertTrue(args.check_preferences)
         self.assertTrue(args.check_documentation)
+        self.assertTrue(args.check_sync)
         self.assertEqual(args.screenshot, Path("/tmp/tray.png"))
 
     def test_packaged_application_icon_exists(self) -> None:
@@ -76,6 +83,29 @@ class TrayMessageTests(unittest.TestCase):
         )
         self.assertTrue(icon.is_file())
         self.assertGreater(icon.stat().st_size, 1_000)
+
+    def test_repeat_waiting_status_preserves_confirmed_dispatch_history(self) -> None:
+        rule = PromptRule(
+            rule_id="rule",
+            enabled=True,
+            thread_id="thread",
+            trigger="last_activity",
+            delay_minutes=2,
+            text="continue",
+            require_usage_available=True,
+            repeat_enabled=True,
+            repeat_interval_minutes=2,
+            max_occurrences=99,
+            occurrence_count=3,
+            last_state="waiting_for_usage",
+            last_dispatch_at=1_700_000_000.0,
+        )
+
+        status = describe_prompt_rule_status(rule)
+
+        self.assertIn("Last send was confirmed", status)
+        self.assertIn("3/99 sends used", status)
+        self.assertIn("current repeat", status)
 
     def test_local_message_ignores_remote_target(self) -> None:
         client = FakeClient()

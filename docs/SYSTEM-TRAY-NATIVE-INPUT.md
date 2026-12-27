@@ -127,16 +127,45 @@ Nao use uma unidade systemd sem acesso ao barramento grafico.
 
 ## Menu da Bandeja
 
-O menu de contexto possui quatro comandos:
+O menu de contexto possui cinco comandos:
 
 - **Enable task automation (global default)**: habilita ou desabilita o default
   herdado por novos perfis; preferencias de um worker sao alteradas no dialogo;
 - **Enable desktop notifications**: habilita notificacoes locais deduplicadas;
+- **Synchronize devices...**: observa sessoes Codex locais e permite executar
+  um unico ciclo criptografado, limitado e explicitamente iniciado pelo usuario;
 - **Respond to message...**: abre o compositor e permite escolher este
   computador ou o computador cliente;
 - **Exit**: remove o icone e encerra a bandeja.
 
 Um clique simples no icone abre as preferencias.
+
+### Observer de sessoes e sincronizacao manual
+
+O dialogo **Synchronize devices...** usa um Subject/Observer. Enquanto o
+dialogo esta aberto, o Subject consulta somente metadados allowlisted pelo
+app-server e combina o resultado com os hooks persistidos pelo monitor. Os
+observers da GUI recebem uma nova fotografia somente quando ela muda. Preview,
+turnos, prompts e conteudo de conversa nao entram nessa fotografia.
+
+Um processo app-server dedicado normalmente classifica historico como
+`notLoaded`; por isso o estado **active** exige tambem worker ativo e hook da
+sessao exata dentro da janela vermelha do protocolo: 30 minutos no Protocolo 1
+e 15 minutos no Protocolo 2. Essa regra evita marcar como ativa uma sessao
+antiga somente porque seu worker nao recebeu `finish`.
+
+O botao **Synchronize now** nao sincroniza a sessao selecionada: ele executa um
+ciclo por dispositivo para os registros criptografados que ja estiverem no
+journal. O clique e a autorizacao daquela invocacao. As senhas da identidade e
+do relay sao mascaradas, apagadas dos campos antes da thread iniciar e nunca
+gravadas. A janela nao fecha durante o ciclo, evitando interromper uma operacao
+parcial. Nenhum timer, pairing, enqueue ou input Codex e ativado.
+
+Para verificar somente a construcao visual, sem sincronizar:
+
+```bash
+ai-presence tray --check-sync
+```
 
 ### Notificacoes do desktop
 

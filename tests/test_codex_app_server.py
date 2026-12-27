@@ -11,11 +11,13 @@ from ai_presence_monitor.codex_app_server import (
     CodexAppServerClient,
     CodexAppServerError,
     CodexAppServerProbeResult,
+    CodexThreadListItem,
     JsonRpcTransport,
     RateLimitSnapshot,
     RateLimitWindowSnapshot,
     SanitizedCodexEvent,
     ThreadSnapshot,
+    list_codex_threads,
     probe_codex_app_server,
     read_codex_rate_limits,
     read_codex_thread,
@@ -94,6 +96,7 @@ class CodexAppServerClientTests(unittest.TestCase):
                 },
             ),
             ("account/rateLimits/read", {"excludeResetCreditDetails": False}),
+            ("thread/list", {"limit": 100, "includeTurns": True}),
             ("thread/unsubscribe", {"threadId": "invalid\nthread"}),
         )
 
@@ -170,6 +173,78 @@ class CodexAppServerClientTests(unittest.TestCase):
             cast(dict[str, object], transport.sent[3]["params"]),
             {"excludeResetCreditDetails": True},
         )
+
+    def test_lists_only_sanitized_current_session_metadata(self) -> None:
+        client, transport = initialized_client(
+            [
+                {
+                    "id": 2,
+                    "result": {
+                        "data": [
+                            {
+                                "id": "thread-1",
+                                "cwd": "/home/user/work/project-one",
+                                "name": "private title",
+                                "preview": "private transcript",
+                                "turns": [{"text": "private turn"}],
+                                "updatedAt": 123,
+                                "status": {
+                                    "type": "active",
+                                    "activeFlags": [
+                                        "waitingOnApproval",
+                                        "unknownFutureFlag",
+                                    ],
+                                },
+                            },
+                            {"id": "invalid\nthread", "cwd": "/tmp/ignored"},
+                        ]
+                    },
+                }
+            ]
+        )
+
+        sessions = client.list_threads(limit=20)
+
+        self.assertEqual(
+            sessions,
+            (
+                CodexThreadListItem(
+                    thread_id="thread-1",
+                    project_label="project-one",
+                    status="active",
+                    active_flags=("waitingOnApproval",),
+                    updated_at=123,
+                ),
+            ),
+        )
+        serialized = json.dumps([asdict(session) for session in sessions])
+        self.assertNotIn("private", serialized)
+        self.assertEqual(
+            cast(dict[str, object], transport.sent[2]["params"]),
+            {
+                "archived": False,
+                "currentAccountOnly": True,
+                "limit": 20,
+                "sortDirection": "desc",
+                "sortKey": "updated_at",
+                "useStateDbOnly": True,
+            },
+        )
+
+    def test_thread_list_wrapper_closes_transport(self) -> None:
+        transport = FakeTransport(
+            [
+                {"id": 1, "result": {}},
+                {"id": 2, "result": {"data": []}},
+            ]
+        )
+
+        sessions = list_codex_threads(
+            transport_factory=lambda _executable: cast(JsonRpcTransport, transport)
+        )
+
+        self.assertEqual(sessions, ())
+        self.assertTrue(transport.closed)
 
     def test_observation_sanitizes_events_and_always_unsubscribes(self) -> None:
         thread_id = "019f5691-c118-7370-a205-94cfde0a93d7"

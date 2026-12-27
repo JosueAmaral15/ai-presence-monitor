@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+import threading
 from dataclasses import replace
 from datetime import datetime
 from importlib.resources import files
@@ -59,11 +60,73 @@ from .scheduled_prompt import (
     configure_scheduled_prompt,
     process_due_scheduled_prompt,
 )
+from .session_observer import (
+    CodexSessionObservation,
+    CodexSessionSubject,
+    observe_local_codex_sessions,
+)
 from .store import PresenceStore
+from .sync_errors import SyncConfigurationError
+from .sync_gui import GuiSyncSummary, run_authorized_gui_sync
 
 
 class TrayUnavailableError(RuntimeError):
     pass
+
+
+def describe_prompt_rule_status(rule: PromptRule | None) -> str:
+    if rule is None:
+        return "New rule; save to persist it."
+    if rule.awaiting_confirmation:
+        return (
+            f"Waiting for later activity from the exact session; "
+            f"{rule.occurrence_count}/{rule.max_occurrences} sends used."
+        )
+    if rule.enabled and rule.last_state == "waiting_for_usage":
+        return (
+            _prompt_rule_dispatch_history(rule)
+            + "Waiting for fresh Codex usage availability observed after "
+            "the current repeat became due."
+        )
+    if rule.enabled and rule.last_state == "waiting_for_session":
+        return (
+            _prompt_rule_dispatch_history(rule)
+            + "Waiting for the exact agent session to become readable."
+        )
+    if rule.enabled and rule.next_due_at is not None:
+        due = datetime.fromtimestamp(rule.next_due_at).astimezone()
+        return (
+            f"Armed for {due:%Y-%m-%d %H:%M:%S %Z}; "
+            f"{rule.occurrence_count}/{rule.max_occurrences} sends used."
+        )
+    event_labels = {
+        "last_activity": "last activity",
+        "yellow_inactivity": "protocol yellow inactivity",
+        "orange_inactivity": "protocol orange inactivity",
+        "red_inactivity": "protocol red inactivity",
+    }
+    if rule.enabled and rule.trigger in event_labels:
+        return f"Waiting for {event_labels[rule.trigger]}, then the configured delay."
+    labels = {
+        "dispatching": "Dispatch was claimed; automatic retry is disabled.",
+        "dispatch_started": "Dispatch started; await later session evidence.",
+        "input_emitted": "Input was emitted; await later session evidence.",
+        "failed_or_uncertain": (
+            "Last attempt failed or was uncertain; the rule is disabled."
+        ),
+    }
+    return labels.get(rule.last_state, "Rule is disabled.")
+
+
+def _prompt_rule_dispatch_history(rule: PromptRule) -> str:
+    if rule.occurrence_count <= 0 or rule.last_dispatch_at is None:
+        return ""
+    dispatched = datetime.fromtimestamp(rule.last_dispatch_at).astimezone()
+    return (
+        f"Last send was confirmed by later exact-session activity at "
+        f"{dispatched:%Y-%m-%d %H:%M:%S %Z}; "
+        f"{rule.occurrence_count}/{rule.max_occurrences} sends used. "
+    )
 
 
 def dispatch_tray_message(
@@ -91,13 +154,14 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     chat_check_only: bool = False,
     preferences_check_only: bool = False,
     documentation_check_only: bool = False,
+    sync_check_only: bool = False,
     screenshot_path: Path | None = None,
 ) -> int:
     ensure_runtime_enabled(
         experimental_windows_enabled=config.experimental_windows_enabled,
     )
     try:
-        from PySide6.QtCore import Qt, QTimer, QUrl
+        from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
         from PySide6.QtGui import (
             QAction,
             QColor,
@@ -185,6 +249,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         and not chat_check_only
         and not preferences_check_only
         and not documentation_check_only
+        and not sync_check_only
     ):
         if owned_app:
             app.quit()
@@ -385,7 +450,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             layout.addWidget(QLabel("Maximum sends"), 7, 0)
             layout.addWidget(self.max_occurrences, 7, 1, 1, 2)
 
-            self.status = QLabel(_prompt_rule_status(rule))
+            self.status = QLabel(describe_prompt_rule_status(rule))
             self.status.setWordWrap(True)
             layout.addWidget(self.status, 8, 0, 1, 3)
             self.repeat.toggled.connect(self._update_repeat_fields)
@@ -950,6 +1015,223 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.message.clear()
             self._refresh()
 
+    class SyncSignals(QObject):
+        completed = Signal(object)
+        failed = Signal(str)
+        sessions_changed = Signal(object)
+        session_refresh_finished = Signal()
+
+    class SynchronizationDialog(QDialog):
+        def __init__(self, *, observe_sessions: bool = True):
+            super().__init__()
+            self.setWindowTitle("Device synchronization")
+            configure_dialog_window(self)
+            self.setMinimumSize(660, 620)
+            self._sync_thread: threading.Thread | None = None
+            self._session_thread: threading.Thread | None = None
+            self._subject = CodexSessionSubject(
+                lambda: observe_local_codex_sessions(presence_store)
+            )
+            self._signals = SyncSignals(self)
+            self._signals.completed.connect(self._sync_completed)
+            self._signals.failed.connect(self._sync_failed)
+            self._signals.sessions_changed.connect(self._show_sessions)
+            self._signals.session_refresh_finished.connect(
+                self._session_refresh_finished
+            )
+            self._unsubscribe = self._subject.subscribe(
+                self._signals.sessions_changed.emit
+            )
+
+            layout = QVBoxLayout(self)
+            title = QLabel("Current Codex sessions")
+            title.setStyleSheet("font-size: 16px; font-weight: 600;")
+            layout.addWidget(title)
+            self.session_status = QLabel("Read-only observation has not run yet.")
+            self.session_status.setWordWrap(True)
+            layout.addWidget(self.session_status)
+            self.sessions = QListWidget()
+            self.sessions.setMinimumHeight(220)
+            layout.addWidget(self.sessions, 1)
+            session_actions = QHBoxLayout()
+            self.refresh_button = QPushButton("Refresh sessions")
+            self.refresh_button.clicked.connect(self._refresh_sessions)
+            session_actions.addWidget(self.refresh_button)
+            session_actions.addStretch()
+            layout.addLayout(session_actions)
+
+            sync_title = QLabel("Run one bounded synchronization cycle")
+            sync_title.setStyleSheet("font-size: 14px; font-weight: 600;")
+            layout.addWidget(sync_title)
+            form = QFormLayout()
+            self.identity_passphrase = QLineEdit()
+            self.identity_passphrase.setEchoMode(QLineEdit.EchoMode.Password)
+            self.identity_passphrase.setPlaceholderText("Not stored")
+            form.addRow("Device identity passphrase", self.identity_passphrase)
+            self.relay_passphrase = QLineEdit()
+            self.relay_passphrase.setEchoMode(QLineEdit.EchoMode.Password)
+            self.relay_passphrase.setPlaceholderText("Not stored")
+            form.addRow("Relay profile passphrase", self.relay_passphrase)
+            self.sync_limit = QSpinBox()
+            self.sync_limit.setRange(1, 1000)
+            self.sync_limit.setValue(100)
+            form.addRow("Per-stage record limit", self.sync_limit)
+            layout.addLayout(form)
+            note = QLabel(
+                "The session list is observational. Synchronize now runs one "
+                "device-wide push, pull and merge cycle for already queued "
+                "encrypted chat records. It does not send prompts or enable "
+                "background synchronization."
+            )
+            note.setWordWrap(True)
+            layout.addWidget(note)
+            self.sync_status = QLabel("No synchronization cycle has run.")
+            self.sync_status.setWordWrap(True)
+            layout.addWidget(self.sync_status)
+
+            buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+            self.sync_button = QPushButton("Synchronize now")
+            buttons.addButton(self.sync_button, QDialogButtonBox.ButtonRole.ActionRole)
+            self.sync_button.clicked.connect(self._start_sync)
+            buttons.rejected.connect(self.reject)
+            buttons.button(QDialogButtonBox.StandardButton.Close).clicked.connect(
+                self.reject
+            )
+            layout.addWidget(buttons)
+
+            self.refresh_timer = QTimer(self)
+            self.refresh_timer.setInterval(5000)
+            self.refresh_timer.timeout.connect(self._refresh_sessions)
+            if observe_sessions:
+                self.refresh_timer.start()
+                QTimer.singleShot(0, self._refresh_sessions)
+
+        def closeEvent(self, event: Any) -> None:
+            if self._sync_thread is not None and self._sync_thread.is_alive():
+                self.sync_status.setText(
+                    "Synchronization is still running; wait for this bounded "
+                    "cycle to finish before closing."
+                )
+                event.ignore()
+                return
+            if self._session_thread is not None and self._session_thread.is_alive():
+                self.sync_status.setText(
+                    "Session observation is still running; wait for this "
+                    "read-only refresh to finish before closing."
+                )
+                event.ignore()
+                return
+            self.refresh_timer.stop()
+            self._unsubscribe()
+            super().closeEvent(event)
+
+        def _refresh_sessions(self) -> None:
+            if self._session_thread is not None and self._session_thread.is_alive():
+                return
+            self.refresh_button.setEnabled(False)
+
+            def refresh() -> None:
+                try:
+                    self._subject.refresh()
+                finally:
+                    self._signals.session_refresh_finished.emit()
+
+            self._session_thread = threading.Thread(target=refresh, daemon=True)
+            self._session_thread.start()
+
+        def _session_refresh_finished(self) -> None:
+            self._session_thread = None
+            self.refresh_button.setEnabled(True)
+
+        def _show_sessions(self, observation: CodexSessionObservation) -> None:
+            self.sessions.clear()
+            if observation.error is not None:
+                self.session_status.setText(observation.error)
+                return
+            active_count = sum(
+                session.status == "active" for session in observation.sessions
+            )
+            self.session_status.setText(
+                f"Observed {len(observation.sessions)} current-account sessions; "
+                f"{active_count} active by verified hooks within each worker's "
+                "red-inactivity window."
+            )
+            for session in observation.sessions:
+                state = session.status or "unknown"
+                flags = (
+                    f" ({', '.join(session.active_flags)})"
+                    if session.active_flags
+                    else ""
+                )
+                updated = (
+                    datetime.fromtimestamp(session.updated_at).astimezone().strftime(
+                        "%Y-%m-%d %H:%M:%S %Z"
+                    )
+                    if session.updated_at is not None
+                    else "unknown update time"
+                )
+                item = QListWidgetItem(
+                    f"{session.project_label} | {state}{flags}\n"
+                    f"{session.thread_id} | {updated}"
+                )
+                if session.status == "active":
+                    item.setBackground(QColor("#d9f4e8"))
+                self.sessions.addItem(item)
+
+        def _start_sync(self) -> None:
+            if self._sync_thread is not None and self._sync_thread.is_alive():
+                return
+            identity_passphrase = self.identity_passphrase.text()
+            relay_passphrase = self.relay_passphrase.text()
+            self.identity_passphrase.clear()
+            self.relay_passphrase.clear()
+            limit = self.sync_limit.value()
+            self.sync_button.setEnabled(False)
+            self.sync_status.setText("Synchronization is running...")
+
+            def run_cycle() -> None:
+                try:
+                    summary = run_authorized_gui_sync(
+                        config,
+                        identity_passphrase=identity_passphrase,
+                        relay_profile_passphrase=relay_passphrase,
+                        authorized=True,
+                        push_limit=limit,
+                        pull_limit=limit,
+                        merge_limit=limit,
+                    )
+                except (SyncConfigurationError, OSError, sqlite3.Error) as exc:
+                    self._signals.failed.emit(str(exc))
+                    return
+                self._signals.completed.emit(summary)
+
+            self._sync_thread = threading.Thread(target=run_cycle, daemon=True)
+            self._sync_thread.start()
+
+        def _sync_completed(self, value: object) -> None:
+            self._sync_thread = None
+            self.sync_button.setEnabled(True)
+            if not isinstance(value, GuiSyncSummary):
+                self.sync_status.setText("Synchronization returned an invalid result.")
+                return
+            more = (
+                " More records remain for a later authorized cycle."
+                if value.more_available
+                else ""
+            )
+            self.sync_status.setText(
+                f"Completed: {value.uploaded_count} uploaded, "
+                f"{value.imported_count} imported, "
+                f"{value.acknowledged_count} acknowledged, "
+                f"{value.merged_count} merged, and "
+                f"{value.new_projection_count} new local projections.{more}"
+            )
+
+        def _sync_failed(self, message: str) -> None:
+            self._sync_thread = None
+            self.sync_button.setEnabled(True)
+            self.sync_status.setText(f"Synchronization failed: {message}")
+
     class DocumentationDialog(QDialog):
         def __init__(self) -> None:
             super().__init__()
@@ -1055,45 +1337,6 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             ),
         }
         return labels.get(settings.scheduled_prompt_last_state, "No prompt is armed.")
-
-    def _prompt_rule_status(rule: PromptRule | None) -> str:
-        if rule is None:
-            return "New rule; save to persist it."
-        if rule.awaiting_confirmation:
-            return (
-                f"Waiting for later activity from the exact session; "
-                f"{rule.occurrence_count}/{rule.max_occurrences} sends used."
-            )
-        if rule.enabled and rule.last_state == "waiting_for_usage":
-            return (
-                "Waiting for fresh Codex usage availability observed after "
-                "this rule became due."
-            )
-        if rule.enabled and rule.last_state == "waiting_for_session":
-            return "Waiting for the exact agent session to become readable."
-        if rule.enabled and rule.next_due_at is not None:
-            due = datetime.fromtimestamp(rule.next_due_at).astimezone()
-            return (
-                f"Armed for {due:%Y-%m-%d %H:%M:%S %Z}; "
-                f"{rule.occurrence_count}/{rule.max_occurrences} sends used."
-            )
-        event_labels = {
-            "last_activity": "last activity",
-            "yellow_inactivity": "protocol yellow inactivity",
-            "orange_inactivity": "protocol orange inactivity",
-            "red_inactivity": "protocol red inactivity",
-        }
-        if rule.enabled and rule.trigger in event_labels:
-            return f"Waiting for {event_labels[rule.trigger]}, then the configured delay."
-        labels = {
-            "dispatching": "Dispatch was claimed; automatic retry is disabled.",
-            "dispatch_started": "Dispatch started; await later session evidence.",
-            "input_emitted": "Input was emitted; await later session evidence.",
-            "failed_or_uncertain": (
-                "Last attempt failed or was uncertain; the rule is disabled."
-            ),
-        }
-        return labels.get(rule.last_state, "Rule is disabled.")
 
     if preferences_check_only:
         preferences_dialog = PreferencesDialog()
@@ -1222,6 +1465,41 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             app.quit()
         return 0
 
+    if sync_check_only:
+        sync_dialog = SynchronizationDialog(observe_sessions=False)
+        sync_dialog.showMaximized()
+        app.processEvents()
+        if (
+            not sync_dialog.isVisible()
+            or not sync_dialog.isMaximized()
+            or sync_dialog.windowIcon().isNull()
+            or not (
+                sync_dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint
+            )
+            or sync_dialog.sessions.minimumHeight() < 200
+            or sync_dialog.identity_passphrase.echoMode()
+            != QLineEdit.EchoMode.Password
+            or sync_dialog.relay_passphrase.echoMode()
+            != QLineEdit.EchoMode.Password
+        ):
+            sync_dialog.close()
+            if owned_app:
+                app.quit()
+            raise TrayUnavailableError(
+                "the synchronization window did not pass its visual check."
+            )
+        if screenshot_path is not None:
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            if not sync_dialog.grab().save(str(screenshot_path)):
+                raise TrayUnavailableError(
+                    "unable to save the synchronization screenshot."
+                )
+        print("Synchronization GUI built with session observer and manual cycle.")
+        sync_dialog.close()
+        if owned_app:
+            app.quit()
+        return 0
+
     tray = QSystemTrayIcon(app_icon, app)
     tray.setToolTip("AI Presence Monitor")
     menu = QMenu()
@@ -1232,11 +1510,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     notifications_action.setCheckable(True)
     notifications_action.setChecked(load_settings().desktop_notifications_enabled)
     respond_action = QAction("Respond to message...", menu)
+    synchronization_action = QAction("Synchronize devices...", menu)
     documentation_action = QAction("Open documentation...", menu)
     exit_action = QAction("Exit", menu)
     menu.addAction(automation_action)
     menu.addAction(documentation_action)
     menu.addAction(notifications_action)
+    menu.addAction(synchronization_action)
     menu.addAction(respond_action)
     menu.addSeparator()
     menu.addAction(exit_action)
@@ -1327,6 +1607,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             dialog.exec()
         except (AgentChatError, ControlError, OSError, sqlite3.Error) as exc:
             show_error("Agent chat unavailable", exc)
+
+    def synchronize_devices() -> None:
+        try:
+            dialog = SynchronizationDialog()
+            dialog.exec()
+        except (SyncConfigurationError, OSError, sqlite3.Error) as exc:
+            show_error("Synchronization unavailable", exc)
 
     def show_documentation() -> None:
         try:
@@ -1461,6 +1748,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     automation_action.toggled.connect(toggle_automation)
     documentation_action.triggered.connect(show_documentation)
     notifications_action.toggled.connect(toggle_notifications)
+    synchronization_action.triggered.connect(synchronize_devices)
     respond_action.triggered.connect(respond)
     exit_action.triggered.connect(app.quit)
     tray.activated.connect(activated)
@@ -1480,6 +1768,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check-chat", action="store_true")
     parser.add_argument("--check-preferences", action="store_true")
     parser.add_argument("--check-documentation", action="store_true")
+    parser.add_argument("--check-sync", action="store_true")
     parser.add_argument("--screenshot", type=Path)
     return parser
 
@@ -1493,6 +1782,7 @@ def main(argv: list[str] | None = None) -> None:
             chat_check_only=args.check_chat,
             preferences_check_only=args.check_preferences,
             documentation_check_only=args.check_documentation,
+            sync_check_only=args.check_sync,
             screenshot_path=args.screenshot,
         )
     except (

@@ -737,6 +737,15 @@ ai-presence sync-once --authorize-once
 Passphrases are requested through non-echoing prompts. Output contains counts
 and identifiers, never chat content, credentials, private keys or envelopes.
 
+The Linux system tray also exposes **Synchronize devices...**. Its observer
+lists sanitized Codex session metadata and marks a session active only when its
+worker is active and an exact-session hook was observed within the 15-minute
+Protocol 2 or 30-minute Protocol 1 red-inactivity window. The user may enter
+both local passphrases and start one bounded, device-wide cycle. The fields are
+cleared before the worker thread starts; closing the dialog is blocked until
+that cycle finishes. This does not enable background synchronization, pair a
+device, queue messages or authorize Codex input.
+
 The optional system tray also provides persistent prompt rules. Select a
 project or agent profile and add one or more rules. Each rule stores its exact
 session, enabled state, trigger, delay, prompt, repetition interval and maximum

@@ -346,6 +346,13 @@ separately in Phase 3, but are not exposed operationally.
       fail closed.
 - [x] Synchronization remains an optional dependency with no implicit network or
       database behavior.
+- [x] GUI session observation excludes previews and turns, and derives live
+      state only from bounded app-server metadata plus recent exact-session
+      hooks.
+- [x] GUI synchronization requires a human button click for one bounded cycle;
+      password-mode fields are cleared before network work and are not stored.
+- [x] Opening the GUI does not enable daemon remote control, background sync,
+      pairing, message enqueueing or Codex input.
 - [x] Private key storage and pairing primitives have separate threat-model
       reviews and remain disabled operationally.
 - [ ] Recovery and the user-facing revocation workflow require later reviews

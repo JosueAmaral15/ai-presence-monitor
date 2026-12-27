@@ -2,6 +2,48 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 083 - Prompt Rule auditavel e sincronizacao manual na GUI
+
+**Prioridade**: Critica
+**Status**: concluida e validada na branch `FIX-prompt-usage-gui-sync-observer`
+**Plano**: `docs/planning/TASK-083-prompt-usage-gui-sync-observer.md`
+**Objetivo**: distinguir prazo, disponibilidade, despacho e confirmacao de uma
+Prompt Rule repetitiva e permitir que o usuario observe sessoes Codex atuais e
+inicie um ciclo limitado de sincronizacao pela bandeja.
+
+- [x] Reproduzir e auditar o estado exibido na captura de 2026-12-27.
+- [x] Confirmar se o prazo foi atingido, se houve despacho e se a sessao exata
+      confirmou o recebimento.
+- [x] Exibir ultimo despacho confirmado e contador de envios durante os estados
+      de espera de uma regra repetitiva.
+- [x] Adicionar um Subject/Observer read-only para sessoes Codex atuais, sem ler
+      turnos, previews ou conteudo de conversas.
+- [x] Adicionar dialogo de sincronizacao manual na bandeja, com autorizacao pelo
+      clique, senhas nao persistidas e limites explicitos.
+- [x] Cobrir allowlist do app-server, observer, ciclo da GUI e estados da regra.
+- [x] Atualizar arquitetura, seguranca e instrucoes operacionais.
+- [x] Executar os gates locais possiveis sem apagar dados para liberar espaco.
+
+**Evidencia inicial (2026-12-27)**: a regra selecionada atingiu o prazo e
+produziu tres despachos (`dispatch_started`) posteriormente confirmados por
+atividade da sessao exata. A captura foi feita entre repeticoes, quando a regra
+ja tinha um envio confirmado e aguardava nova evidencia de disponibilidade.
+O texto da GUI ocultava esse historico. O observer tambem reiniciou duas vezes
+com `sqlite3.OperationalError: database or disk is full`; a particao raiz tinha
+1,3 GiB livres e aparecia com 100% de uso, portanto capacidade de disco e
+semantica da regra devem ser reportadas separadamente.
+
+**Evidencia de implementacao (2026-12-27)**: o observer combinado encontrou 48
+sessoes locais e classificou como ativas somente as duas com worker ativo e
+hook exato recente: esta tarefa e a tarefa UICLAP. A janela Qt de sincronizacao
+passou smoke offscreen maximizado, com campos de senha mascarados, limite e
+escopo explicito. O ciclo de sincronizacao ficou em thread propria e o refresh
+de sessoes em outra thread, com sinais Qt para nao bloquear a GUI. O conjunto
+completo de 571 testes passou; cobertura global ficou em 87%. Ruff, mypy,
+sintaxe shell, MkDocs estrito, sdist, wheel e `git diff --check` passaram. Um
+ciclo real criptografado nao foi executado, pois exige autorizacao separada e
+nao e necessario para validar a observacao read-only ou o contrato da GUI.
+
 ### Task 082 - Promocao privada Linux 0.15.5 para `main`
 
 **Prioridade**: Critica
