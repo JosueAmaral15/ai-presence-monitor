@@ -16,6 +16,7 @@ from .agent_chat import (
     project_remote_questions,
     send_human_message,
 )
+from .alarm import AlarmControlError, AlarmController
 from .codex_input import (
     CodexInputError,
     CodexInputResult,
@@ -72,6 +73,25 @@ from .sync_gui import GuiSyncSummary, run_authorized_gui_sync
 
 class TrayUnavailableError(RuntimeError):
     pass
+
+
+def alarm_action_should_be_visible(controller: AlarmController) -> bool:
+    try:
+        return controller.is_running()
+    except AlarmControlError:
+        return False
+
+
+def refresh_alarm_action_state(
+    action: Any,
+    controller: AlarmController,
+    *,
+    stop_in_progress: bool,
+) -> bool:
+    running = alarm_action_should_be_visible(controller)
+    action.setVisible(running)
+    action.setEnabled(running and not stop_in_progress)
+    return running
 
 
 def describe_prompt_rule_status(rule: PromptRule | None) -> str:
@@ -1021,6 +1041,10 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
         sessions_changed = Signal(object)
         session_refresh_finished = Signal()
 
+    class AlarmSignals(QObject):
+        completed = Signal(object)
+        failed = Signal(str)
+
     class SynchronizationDialog(QDialog):
         def __init__(self, *, observe_sessions: bool = True):
             super().__init__()
@@ -1503,6 +1527,11 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     tray = QSystemTrayIcon(app_icon, app)
     tray.setToolTip("AI Presence Monitor")
     menu = QMenu()
+    alarm_controller = AlarmController(
+        experimental_windows_enabled=config.experimental_windows_enabled,
+    )
+    alarm_signals = AlarmSignals(app)
+    alarm_thread: list[threading.Thread | None] = [None]
     automation_action = QAction("Enable task automation (global default)", menu)
     automation_action.setCheckable(True)
     automation_action.setChecked(load_settings().task_automation_enabled)
@@ -1512,18 +1541,65 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     respond_action = QAction("Respond to message...", menu)
     synchronization_action = QAction("Synchronize devices...", menu)
     documentation_action = QAction("Open documentation...", menu)
+    stop_alarm_action = QAction("Stop alarm", menu)
+    stop_alarm_action.setIcon(QIcon.fromTheme("media-playback-stop"))
+    stop_alarm_action.setVisible(False)
     exit_action = QAction("Exit", menu)
     menu.addAction(automation_action)
     menu.addAction(documentation_action)
     menu.addAction(notifications_action)
     menu.addAction(synchronization_action)
     menu.addAction(respond_action)
+    menu.addAction(stop_alarm_action)
     menu.addSeparator()
     menu.addAction(exit_action)
     tray.setContextMenu(menu)
 
     def show_error(title: str, error: Exception) -> None:
         QMessageBox.critical(None, title, str(error))
+
+    def refresh_alarm_action() -> None:
+        refresh_alarm_action_state(
+            stop_alarm_action,
+            alarm_controller,
+            stop_in_progress=alarm_thread[0] is not None,
+        )
+
+    def alarm_stopped(result: object) -> None:
+        alarm_thread[0] = None
+        refresh_alarm_action()
+        if getattr(result, "status", "not_running") == "stopped":
+            show_desktop_notification(
+                DesktopNotification(
+                    key="alarm:stopped",
+                    title="AI Presence Monitor",
+                    message="Local inactivity alarm stopped.",
+                )
+            )
+
+    def alarm_stop_failed(message: str) -> None:
+        alarm_thread[0] = None
+        refresh_alarm_action()
+        show_error("Unable to stop alarm", AlarmControlError(message))
+
+    def stop_alarm() -> None:
+        if alarm_thread[0] is not None:
+            return
+        stop_alarm_action.setEnabled(False)
+
+        def stop() -> None:
+            try:
+                alarm_signals.completed.emit(alarm_controller.stop())
+            except AlarmControlError as exc:
+                alarm_signals.failed.emit(str(exc))
+
+        worker = threading.Thread(
+            target=stop,
+            name="ai-presence-tray-stop-alarm",
+            daemon=True,
+        )
+        alarm_thread[0] = worker
+        worker.start()
 
     def show_desktop_notification(notice: DesktopNotification) -> None:
         if not notifications_action.isChecked():
@@ -1744,13 +1820,18 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     def check_cycle() -> None:
         check_scheduled_prompt()
         check_desktop_events()
+        refresh_alarm_action()
 
+    alarm_signals.completed.connect(alarm_stopped)
+    alarm_signals.failed.connect(alarm_stop_failed)
     automation_action.toggled.connect(toggle_automation)
     documentation_action.triggered.connect(show_documentation)
     notifications_action.toggled.connect(toggle_notifications)
     synchronization_action.triggered.connect(synchronize_devices)
     respond_action.triggered.connect(respond)
+    stop_alarm_action.triggered.connect(stop_alarm)
     exit_action.triggered.connect(app.quit)
+    menu.aboutToShow.connect(refresh_alarm_action)
     tray.activated.connect(activated)
     schedule_timer = QTimer(app)
     schedule_timer.setInterval(1000)

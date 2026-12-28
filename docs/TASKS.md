@@ -2,6 +2,34 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 084 - Parada condicional do alarme pela bandeja
+
+**Prioridade**: Alta
+**Status**: concluida e validada na branch `codex/FIX-tray-stop-active-alarm`
+**Plano**: `docs/planning/TASK-084-conditional-tray-alarm-stop.md`
+**Objetivo**: mostrar **Stop alarm** no menu de contexto somente enquanto o
+alarme local controlado estiver realmente em execucao e permitir interrompe-lo
+sem abrir um terminal.
+
+- [x] Expor uma consulta read-only de atividade no controlador do alarme.
+- [x] Adicionar a acao condicional ao menu da bandeja.
+- [x] Atualizar a visibilidade ao abrir o menu e durante o ciclo da bandeja.
+- [x] Executar a parada fora da thread da GUI e reutilizar a identidade segura
+      do processo ja aplicada por `stop-alarm`.
+- [x] Cobrir alarme ativo, inativo, termino natural, parada e falha.
+- [x] Atualizar o guia da bandeja e o changelog.
+- [x] Executar os gates locais e registrar a evidencia.
+
+**Evidencia (2026-12-28)**: 574 testes passaram com cobertura global de 87%.
+Os testes focados cobriram processo ativo, parada, termino limitado, estado
+ausente e estado obsoleto,
+alem da projecao visivel, oculta e desabilitada durante a parada. Ruff, mypy,
+MkDocs estrito, sdist, wheel e `git diff --check` passaram. O smoke Qt headless
+confirmou que o backend offscreen nao oferece uma bandeja nativa; por isso o
+menu real depende da sessao grafica Linux e sua logica foi validada
+separadamente. Nenhum alarme real do usuario foi iniciado ou interrompido
+durante os testes.
+
 ### Task 083 - Prompt Rule auditavel e sincronizacao manual na GUI
 
 **Prioridade**: Critica

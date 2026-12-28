@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from test_cli import make_config
 
+from ai_presence_monitor.alarm import AlarmControlError
 from ai_presence_monitor.codex_input import (
     CodexInputError,
     CodexInputResult,
@@ -14,9 +15,11 @@ from ai_presence_monitor.codex_input import (
 from ai_presence_monitor.control import ControlSettings, PromptRule
 from ai_presence_monitor.platform_integration import UnsupportedPlatformError
 from ai_presence_monitor.tray import (
+    alarm_action_should_be_visible,
     build_parser,
     describe_prompt_rule_status,
     dispatch_tray_message,
+    refresh_alarm_action_state,
     run_tray,
 )
 
@@ -51,6 +54,41 @@ class FakeClient:
 
 
 class TrayMessageTests(unittest.TestCase):
+    def test_alarm_action_tracks_managed_process_and_stop_progress(self) -> None:
+        action = Mock()
+        controller = Mock()
+        controller.is_running.return_value = True
+
+        self.assertTrue(
+            refresh_alarm_action_state(
+                action,
+                controller,
+                stop_in_progress=False,
+            )
+        )
+        action.setVisible.assert_called_with(True)
+        action.setEnabled.assert_called_with(True)
+
+        refresh_alarm_action_state(action, controller, stop_in_progress=True)
+        action.setEnabled.assert_called_with(False)
+
+        controller.is_running.return_value = False
+        self.assertFalse(
+            refresh_alarm_action_state(
+                action,
+                controller,
+                stop_in_progress=False,
+            )
+        )
+        action.setVisible.assert_called_with(False)
+        action.setEnabled.assert_called_with(False)
+
+    def test_alarm_action_hides_invalid_controller_state(self) -> None:
+        controller = Mock()
+        controller.is_running.side_effect = AlarmControlError("invalid")
+
+        self.assertFalse(alarm_action_should_be_visible(controller))
+
     def test_tray_parser_supports_check_without_loading_qt(self) -> None:
         args = build_parser().parse_args(
             [

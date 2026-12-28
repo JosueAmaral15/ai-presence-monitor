@@ -43,10 +43,12 @@ class AlarmControllerTests(unittest.TestCase):
             duplicate = controller.start(self._sleep_command())
             self.assertEqual(duplicate.status, "already_running")
             self.assertEqual(duplicate.pid, started.pid)
+            self.assertTrue(controller.is_running())
 
             stopped = controller.stop()
             self.assertEqual(stopped.status, "stopped")
             self.assertFalse(stopped.forced)
+            self.assertFalse(controller.is_running())
             for _ in range(50):
                 if not state_path.exists():
                     break
@@ -121,11 +123,13 @@ class AlarmControllerTests(unittest.TestCase):
 
             self.assertFalse(state_path.exists())
             self.assertIsNone(controller.backend.snapshot(started.pid))
+            self.assertFalse(controller.is_running())
 
     def test_stale_and_missing_state_are_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             state_path = Path(tmp) / "alarm.json"
             controller = AlarmController(state_path)
+            self.assertFalse(controller.is_running())
             self.assertEqual(controller.stop().status, "not_running")
 
             state_path.write_text(
@@ -142,6 +146,25 @@ class AlarmControllerTests(unittest.TestCase):
             result = controller.stop()
             self.assertEqual(result.status, "stale_state")
             self.assertFalse(state_path.exists())
+
+    def test_running_query_is_read_only_for_stale_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "alarm.json"
+            state_path.write_text(
+                json.dumps(
+                    {
+                        "pid": 999_999_999,
+                        "command_fingerprint": "missing",
+                        "process_start_token": "missing",
+                        "started_at": 1,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            controller = AlarmController(state_path)
+
+            self.assertFalse(controller.is_running())
+            self.assertTrue(state_path.exists())
 
     def test_invalid_state_and_timeout_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

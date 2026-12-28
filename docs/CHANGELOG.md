@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a conditional **Stop alarm** tray action. It is visible only while the
+  identity-checked local inactivity alarm process is running, stops playback on
+  a worker thread and disappears after stop or natural completion.
 - Added a read-only Codex session subject/observer that combines sanitized
   current-account metadata with recent verified hook activity.
 - Added **Synchronize devices...** to the Linux tray for one explicitly

@@ -70,6 +70,11 @@ class AlarmController:
             ).create_alarm_process_backend()
         self.backend = backend
 
+    def is_running(self) -> bool:
+        """Return whether the saved alarm identity still matches a live process."""
+        state = self._load_state()
+        return state is not None and self._matches(state)
+
     def start(self, command: str) -> AlarmStartResult:
         try:
             argv = self.backend.parse_command(command)

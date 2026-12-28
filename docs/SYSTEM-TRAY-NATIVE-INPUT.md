@@ -127,7 +127,7 @@ Nao use uma unidade systemd sem acesso ao barramento grafico.
 
 ## Menu da Bandeja
 
-O menu de contexto possui cinco comandos:
+O menu de contexto inclui:
 
 - **Enable task automation (global default)**: habilita ou desabilita o default
   herdado por novos perfis; preferencias de um worker sao alteradas no dialogo;
@@ -136,9 +136,18 @@ O menu de contexto possui cinco comandos:
   um unico ciclo criptografado, limitado e explicitamente iniciado pelo usuario;
 - **Respond to message...**: abre o compositor e permite escolher este
   computador ou o computador cliente;
+- **Stop alarm**: aparece somente enquanto o processo controlado do alarme
+  local esta realmente ativo. A parada ocorre fora da thread da interface e a
+  opcao desaparece quando o som termina ou e interrompido;
 - **Exit**: remove o icone e encerra a bandeja.
 
 Um clique simples no icone abre as preferencias.
+
+**Stop alarm** interrompe apenas a reproducao atual. Ele nao desabilita alertas
+vermelhos futuros, nao altera os limites de 15 ou 30 minutos dos protocolos e
+nao limpa o episodio de alerta. A identidade do processo continua validada por
+PID, instante de inicio e fingerprint do comando, como no comando
+`ai-presence stop-alarm`.
 
 ### Observer de sessoes e sincronizacao manual
 

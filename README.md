@@ -737,7 +737,9 @@ ai-presence sync-once --authorize-once
 Passphrases are requested through non-echoing prompts. Output contains counts
 and identifiers, never chat content, credentials, private keys or envelopes.
 
-The Linux system tray also exposes **Synchronize devices...**. Its observer
+The Linux system tray shows **Stop alarm** only during controlled local alarm
+playback, so the current sound can be stopped without disabling future
+inactivity alerts. It also exposes **Synchronize devices...**. Its observer
 lists sanitized Codex session metadata and marks a session active only when its
 worker is active and an exact-session hook was observed within the 15-minute
 Protocol 2 or 30-minute Protocol 1 red-inactivity window. The user may enter
