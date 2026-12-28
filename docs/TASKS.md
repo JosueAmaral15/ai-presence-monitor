@@ -2,6 +2,30 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 085 - Contraste acessivel no Agent Chat
+
+**Prioridade**: Alta
+**Status**: concluida e validada na branch `codex/FIX-agent-chat-contrast`
+**Plano**: `docs/planning/TASK-085-agent-chat-accessible-contrast.md`
+**Objetivo**: impedir que temas escuros do sistema produzam texto branco sobre
+os fundos claros das mensagens do Agent Chat e manter cada estado legivel.
+
+- [x] Definir pares explicitos de primeiro plano e fundo para usuario e agente.
+- [x] Definir cores explicitas e acessiveis para a mensagem selecionada.
+- [x] Exigir contraste WCAG AA minimo de 4,5:1 em testes automatizados.
+- [x] Preservar alinhamento, historico, selecao e estados de entrega existentes.
+- [x] Renderizar e inspecionar o dialogo Agent Chat em modo offscreen.
+- [x] Atualizar changelog, guia da bandeja e documentacao de acessibilidade.
+- [x] Executar os gates locais e registrar a evidencia.
+
+**Evidencia (2026-12-28)**: os pares agente, usuario e selecao atingiram,
+respectivamente, 13,58:1, 10,40:1 e 6,39:1. A captura Qt isolada de 796x796
+exibiu as duas mensagens sem sobreposicao ou corte; a verificacao de pixels
+encontrou os quatro valores exatos de primeiro plano e fundo. O gate completo
+passou 576 testes com cobertura global de 87%. Ruff, mypy, MkDocs estrito,
+sdist, wheel e `git diff --check` passaram. Nenhum chat real foi lido ou
+alterado durante a verificacao visual.
+
 ### Task 084 - Parada condicional do alarme pela bandeja
 
 **Prioridade**: Alta

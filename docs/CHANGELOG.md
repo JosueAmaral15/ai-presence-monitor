@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Made Agent Chat message text independent of the desktop theme. Human, agent
+  and selected rows now use explicit foreground/background pairs that meet the
+  WCAG AA contrast requirement for normal text.
 - Added a conditional **Stop alarm** tray action. It is visible only while the
   identity-checked local inactivity alarm process is running, stops playback on
   a worker thread and disappears after stop or natural completion.

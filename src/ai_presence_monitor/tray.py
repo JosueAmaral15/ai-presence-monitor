@@ -75,6 +75,29 @@ class TrayUnavailableError(RuntimeError):
     pass
 
 
+CHAT_HUMAN_BACKGROUND = "#D9F4E8"
+CHAT_HUMAN_FOREGROUND = "#143D2E"
+CHAT_AGENT_BACKGROUND = "#E9ECEF"
+CHAT_AGENT_FOREGROUND = "#202124"
+CHAT_SELECTED_BACKGROUND = "#0B57D0"
+CHAT_SELECTED_FOREGROUND = "#FFFFFF"
+
+
+def chat_message_colors(role: str) -> tuple[str, str]:
+    if role == "human":
+        return CHAT_HUMAN_BACKGROUND, CHAT_HUMAN_FOREGROUND
+    return CHAT_AGENT_BACKGROUND, CHAT_AGENT_FOREGROUND
+
+
+def chat_transcript_stylesheet() -> str:
+    return (
+        "QListWidget::item:selected {"
+        f"background-color: {CHAT_SELECTED_BACKGROUND};"
+        f"color: {CHAT_SELECTED_FOREGROUND};"
+        "}"
+    )
+
+
 def alarm_action_should_be_visible(controller: AlarmController) -> bool:
     try:
         return controller.is_running()
@@ -870,6 +893,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.transcript.setWordWrap(True)
             self.transcript.setSpacing(6)
             self.transcript.setMinimumHeight(340)
+            self.transcript.setStyleSheet(chat_transcript_stylesheet())
             layout.addWidget(self.transcript, 1)
 
             self.message = QPlainTextEdit()
@@ -981,10 +1005,9 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                     if message.role == "human"
                     else Qt.AlignmentFlag.AlignLeft
                 )
-                if message.role == "human":
-                    item.setBackground(QColor("#d9f4e8"))
-                else:
-                    item.setBackground(QColor("#eeeeee"))
+                background, foreground = chat_message_colors(message.role)
+                item.setBackground(QColor(background))
+                item.setForeground(QColor(foreground))
                 self.transcript.addItem(item)
                 if message.message_id == selected_message:
                     self.transcript.setCurrentItem(item)

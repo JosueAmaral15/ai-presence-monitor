@@ -149,6 +149,14 @@ nao limpa o episodio de alerta. A identidade do processo continua validada por
 PID, instante de inicio e fingerprint do comando, como no comando
 `ai-presence stop-alarm`.
 
+### Contraste do Agent Chat
+
+As mensagens do Agent Chat nao herdam mais a cor do texto do tema do desktop.
+Mensagens do agente usam texto escuro sobre cinza claro, mensagens humanas usam
+texto verde escuro sobre verde claro e a selecao usa texto branco sobre azul
+escuro. Os tres pares mantem contraste WCAG AA minimo de 4,5:1 para texto de
+tamanho normal, inclusive quando o Linux usa tema escuro.
+
 ### Observer de sessoes e sincronizacao manual
 
 O dialogo **Synchronize devices...** usa um Subject/Observer. Enquanto o

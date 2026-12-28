@@ -798,6 +798,11 @@ humana e persistida antes do transporte; `dispatch started` e `input emitted`
 sao estados preliminares e somente um hook posterior da sessao exata produz
 `delivery confirmed`.
 
+As linhas do historico usam cores de texto e fundo explicitas: agente em cinza
+claro com texto escuro, usuario em verde claro com texto verde escuro e selecao
+em azul escuro com texto branco. Isso evita texto branco sobre fundo claro em
+temas escuros e mantem contraste WCAG AA para texto normal.
+
 Quando `PRESENCE_REMOTE_QUESTIONS_ENABLED=true`, o chat usa o mesmo canal
 Discord configurado para perguntas. Mensagens humanas compostas na bandeja sao
 enviadas a sessao Codex exata e depois espelhadas no Discord. Respostas

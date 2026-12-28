@@ -15,8 +15,16 @@ from ai_presence_monitor.codex_input import (
 from ai_presence_monitor.control import ControlSettings, PromptRule
 from ai_presence_monitor.platform_integration import UnsupportedPlatformError
 from ai_presence_monitor.tray import (
+    CHAT_AGENT_BACKGROUND,
+    CHAT_AGENT_FOREGROUND,
+    CHAT_HUMAN_BACKGROUND,
+    CHAT_HUMAN_FOREGROUND,
+    CHAT_SELECTED_BACKGROUND,
+    CHAT_SELECTED_FOREGROUND,
     alarm_action_should_be_visible,
     build_parser,
+    chat_message_colors,
+    chat_transcript_stylesheet,
     describe_prompt_rule_status,
     dispatch_tray_message,
     refresh_alarm_action_state,
@@ -54,6 +62,51 @@ class FakeClient:
 
 
 class TrayMessageTests(unittest.TestCase):
+    @staticmethod
+    def _contrast_ratio(foreground: str, background: str) -> float:
+        def luminance(color: str) -> float:
+            channels = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+            linear = [
+                channel / 12.92
+                if channel <= 0.04045
+                else ((channel + 0.055) / 1.055) ** 2.4
+                for channel in channels
+            ]
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+        foreground_luminance = luminance(foreground)
+        background_luminance = luminance(background)
+        lighter = max(foreground_luminance, background_luminance)
+        darker = min(foreground_luminance, background_luminance)
+        return (lighter + 0.05) / (darker + 0.05)
+
+    def test_agent_chat_palettes_meet_wcag_aa_contrast(self) -> None:
+        palettes = (
+            (CHAT_HUMAN_FOREGROUND, CHAT_HUMAN_BACKGROUND),
+            (CHAT_AGENT_FOREGROUND, CHAT_AGENT_BACKGROUND),
+            (CHAT_SELECTED_FOREGROUND, CHAT_SELECTED_BACKGROUND),
+        )
+
+        for foreground, background in palettes:
+            with self.subTest(foreground=foreground, background=background):
+                self.assertGreaterEqual(
+                    self._contrast_ratio(foreground, background),
+                    4.5,
+                )
+
+    def test_agent_chat_role_palette_is_explicit(self) -> None:
+        self.assertEqual(
+            chat_message_colors("human"),
+            (CHAT_HUMAN_BACKGROUND, CHAT_HUMAN_FOREGROUND),
+        )
+        self.assertEqual(
+            chat_message_colors("agent"),
+            (CHAT_AGENT_BACKGROUND, CHAT_AGENT_FOREGROUND),
+        )
+        selected_style = chat_transcript_stylesheet()
+        self.assertIn(CHAT_SELECTED_BACKGROUND, selected_style)
+        self.assertIn(CHAT_SELECTED_FOREGROUND, selected_style)
+
     def test_alarm_action_tracks_managed_process_and_stop_progress(self) -> None:
         action = Mock()
         controller = Mock()
