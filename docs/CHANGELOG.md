@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2026-12-28 - v0.15.6
+
+- Replaced the logo's green marks with white in the application and offline
+  documentation, retaining its dark background and yellow accent.
 
 - Made Agent Chat message text independent of the desktop theme. Human, agent
   and selected rows now use explicit foreground/background pairs that meet the

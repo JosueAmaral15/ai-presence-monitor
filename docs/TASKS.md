@@ -2,6 +2,17 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 086 - White logo and runtime upgrade 0.15.6
+
+**Status**: in progress; upgrade authorized by the user.
+**Plan**: `docs/planning/TASK-086-white-logo-runtime-upgrade.md`
+
+- [x] Replace green logo marks with white in packaged and documentation assets.
+- [ ] Prepare and validate version 0.15.6 with Tasks 083-085.
+- [ ] Execute transactional upgrade and restart the tray.
+- [ ] Validate installed runtime, schema, services, hooks and desktop changes.
+- [ ] Commit and push evidence, with remaining release gates explicit.
+
 ### Task 085 - Contraste acessivel no Agent Chat
 
 **Prioridade**: Alta

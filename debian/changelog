@@ -1,3 +1,11 @@
+ai-presence-monitor (0.15.6-2) UNRELEASED; urgency=medium
+
+  * Use a white logo and readable Agent Chat message colors.
+  * Add a conditional Stop alarm action and manual device synchronization.
+  * Improve session observation and repeated prompt-rule status.
+
+ -- Josue Amaral <josueamaral15@gmail.com>  Mon, 28 Dec 2026 12:00:00 -0300
+
 ai-presence-monitor (0.15.5-2) UNRELEASED; urgency=medium
 
   * Pause Availability Recovery after an accepted task finishes.
