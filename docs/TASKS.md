@@ -4,14 +4,18 @@
 
 ### Task 086 - White logo and runtime upgrade 0.15.6
 
-**Status**: in progress; upgrade authorized by the user.
+**Status**: completed and validated locally; publication gates remain separate.
 **Plan**: `docs/planning/TASK-086-white-logo-runtime-upgrade.md`
 
 - [x] Replace green logo marks with white in packaged and documentation assets.
-- [ ] Prepare and validate version 0.15.6 with Tasks 083-085.
-- [ ] Execute transactional upgrade and restart the tray.
-- [ ] Validate installed runtime, schema, services, hooks and desktop changes.
-- [ ] Commit and push evidence, with remaining release gates explicit.
+- [x] Prepare and validate version 0.15.6 with Tasks 083-085.
+- [x] Execute transactional upgrade and restart the tray.
+- [x] Validate installed runtime, schema, services, hooks and desktop changes.
+- [x] Record upgrade evidence and separate remaining publication gates.
+
+Publication follow-ups: run the separately authorized real encrypted GUI sync
+E2E; reconcile tray packaging with its new synchronization dependency so fresh
+tray-only installations include the required library or defer its import.
 
 ### Task 085 - Contraste acessivel no Agent Chat
 
