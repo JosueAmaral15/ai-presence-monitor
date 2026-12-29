@@ -1348,3 +1348,19 @@ exigem verificacao humana antes de um retry manual.
 - CLI status omits saved message, title and window ID. No secrets should be
   entered into the saved message. Same-user processes remain trusted.
 - Tests use mocked transport; real desktop input E2E remains separately gated.
+
+## Task 089 - Bounded Physical-Input Schedules
+
+- One human confirmation authorizes one bounded schedule with a frozen target,
+  trigger, message and send limit. Save/restart never starts or resumes input.
+- Event/repeat schedules require a selected project with an active accepted
+  task and saved task-automation/GUI permissions. The observer checks these
+  before each scheduling decision; task completion or revocation stops it.
+- Event clocks reuse the native prompt-rule timing helpers. Repetition requires
+  a later observation of the exact selected session in the same project, then
+  a positive interval. Maximum sends is bounded to 100 including the first.
+- Pending state is transient. Cancellation, input uncertainty or transport
+  failure terminates without replay. The process lock covers the whole schedule.
+- Physical input cannot prove agent receipt or bind a visible window to a Codex
+  session. The human must choose both correctly. A later hook proves session
+  activity, not semantic acceptance; independent automation can still interfere.

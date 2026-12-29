@@ -46,6 +46,18 @@ class MouseKeyboardWidgetTests(unittest.TestCase):
             self.panel.start_once()
         self.assertIsNone(self.panel.worker)
 
+    def test_schedule_fields_round_trip_without_arming(self) -> None:
+        from ai_presence_monitor.mouse_keyboard import MouseKeyboardSettings
+
+        settings = MouseKeyboardSettings(enabled=True, window_title="Editor",
+                                        trigger="red_inactivity", repeat_enabled=True,
+                                        repeat_interval_minutes=10, max_sends=7, session_id="exact")
+        self.panel.load(settings)
+        self.assertEqual(self.panel.settings(), settings)
+        self.assertEqual(self.panel.run_button.text(), "Start schedule...")
+        self.assertFalse(self.panel.timer.isActive())
+        self.assertIsNone(self.panel.worker)
+
     def test_permission_denied_before_confirmation(self) -> None:
         from PySide6.QtWidgets import QMessageBox
 

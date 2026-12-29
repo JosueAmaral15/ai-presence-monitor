@@ -186,7 +186,7 @@ def process_prompt_rules(
         if usage_gated_only is False and rule.require_usage_available:
             continue
         if rule.awaiting_confirmation:
-            observed_at = _later_session_observation(
+            observed_at = later_session_observation(
                 presence_store,
                 profile_id=profile_id,
                 thread_id=rule.thread_id,
@@ -207,7 +207,7 @@ def process_prompt_rules(
             settings = _save_rule(store, profile_id, settings, rule)
 
         if rule.trigger in PROMPT_RULE_EVENT_TRIGGERS and rule.occurrence_count == 0:
-            event_at = _prompt_rule_event_at(
+            event_at = prompt_rule_event_at(
                 presence_store,
                 worker_id=profile_id,
                 trigger=rule.trigger,
@@ -391,7 +391,7 @@ def _complete_dispatch(
     _save_rule(store, profile_id, settings, updated)
 
 
-def _later_session_observation(
+def later_session_observation(
     store: PresenceStore,
     *,
     profile_id: str | None,
@@ -406,7 +406,7 @@ def _later_session_observation(
     return None
 
 
-def _prompt_rule_event_at(
+def prompt_rule_event_at(
     store: PresenceStore,
     *,
     worker_id: str | None,

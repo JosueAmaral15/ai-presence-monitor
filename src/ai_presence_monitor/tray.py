@@ -680,7 +680,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
 
             from .mouse_keyboard_widget import MouseKeyboardPanel
 
-            self.mouse_keyboard = MouseKeyboardPanel(self.gui.isChecked)
+            self.mouse_keyboard = MouseKeyboardPanel(
+                self.gui.isChecked, self._mouse_observer,
+                lambda: [
+                    (f"{session.task or 'no task'} | {session.session_id}", session.session_id)
+                    for session in presence_store.list_codex_sessions(worker_id=self.profile_id())
+                ],
+            )
             self.mouse_keyboard.load(settings.mouse_keyboard)
             self.tabs.addTab(self.mouse_keyboard, "Mouse and keyboard")
             self.finished.connect(lambda _result: self.mouse_keyboard.cancel())
@@ -705,6 +711,14 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 QMessageBox.warning(self, "Invalid preferences", str(exc))
                 return
             self.accept()
+
+        def _mouse_observer(self, settings: Any) -> Any:
+            from .mouse_keyboard_observer import MouseKeyboardObserver
+
+            profile_id = self.profile_id()
+            if profile_id is None:
+                raise ValueError("Choose a project or agent, not Global defaults, for event/repeat schedules.")
+            return MouseKeyboardObserver(presence_store, control_store, profile_id, settings)
 
         def _load_selected_profile(self, _index: int = -1) -> None:
             profile_id = selected_profile(self.profile)

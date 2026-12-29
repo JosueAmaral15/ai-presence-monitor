@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added event triggers and bounded, exact-session-confirmed repeats to Mouse
+  and keyboard controls, with per-project persisted settings and live progress.
+
 ## 2026-12-29 - v0.15.7
 
 - Declared the synchronization library in the tray extra, matching the desktop

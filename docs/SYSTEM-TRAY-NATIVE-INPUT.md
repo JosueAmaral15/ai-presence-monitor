@@ -519,8 +519,9 @@ Recovery. It requires a Linux X11 desktop, `xdotool`, and `xclip` when typing.
 4. Select **Type message**, edit the message (default `continue`), and choose
    whether to press Enter. Move-only and click-only actions are supported.
 5. **Save** persists the selected project's fields without scheduling input.
-   Reopen the dialog and use **Run once...** to confirm one execution. Run once
-   uses the current fields without saving them and never repeats automatically.
+   Reopen the dialog and use **Run once...** for the default one-shot action,
+   or **Start schedule...** for an event/repeat configuration. Confirming starts
+   one bounded invocation using the current fields without saving them.
 6. **Cancel pending action**, closing/saving the dialog, changing the project,
    or revoking the GUI permission cancels the pending execution. Input already
    emitted cannot be undone. Keep the dialog open until execution completes.
@@ -530,3 +531,24 @@ Keyboard input stops if another window has focus. The clipboard is restored.
 Saved settings survive restart, but pending jobs deliberately do not restart.
 The status reports transport only, not agent receipt; this action does not
 fabricate worker activity. Do not put credentials in the saved message.
+
+### Event and Repeat Settings
+
+**Trigger** supports After delay, After last activity, After yellow inactivity,
+After orange inactivity and After red inactivity. Event schedules use the
+selected project's canonical protocol clock, not notification delivery. The
+configured delay follows that event; when the event predates arming, the delay
+starts at arming. New activity before the first send recalculates the deadline.
+
+Enable **Repeat after confirmed session activity**, choose the exact
+**Confirmation session**, and set **Repeat interval** and **Maximum sends**
+(1-100, default 3). The maximum includes the first send. Each additional send
+waits for a later hook from that session in that project, then the interval.
+No hook means no repeat. Selecting another session's activity cannot confirm it.
+
+Event/repeat schedules require a project (not Global defaults), an active
+accepted task, and saved task-automation and GUI-input permissions. Finishing
+the task or revoking either permission stops the schedule. Errors and uncertain
+input terminate it without retry. Reopening the app never resumes physical
+input automatically. Keep the dialog open while the explicitly approved
+schedule runs; the status shows waiting reason and send count.

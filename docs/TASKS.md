@@ -2,6 +2,19 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 089 - Mouse and keyboard scheduling features
+
+**Plan**: `docs/planning/TASK-089-mouse-keyboard-scheduling.md`
+
+- [x] Add last-activity and yellow/orange/red triggers.
+- [x] Add bounded repeats, repeat interval, maximum sends and exact-session confirmation.
+- [x] Persist fields per project; preserve cancellation and explicit human authorization.
+- [x] Validate scheduling, GUI and documentation without real input.
+
+**Evidence**: 601 tests, 87% coverage, Ruff, mypy (85 files), strict MkDocs,
+shell syntax and package builds passed. Isolated GUI rendering shows every new
+field. Installed 0.15.7 is unchanged; deployment and real input E2E are separate.
+
 ### Task 088 - Authorized runtime upgrade 0.15.7
 
 **Plan**: `docs/planning/TASK-088-runtime-upgrade-0157.md`
