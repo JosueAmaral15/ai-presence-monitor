@@ -7,9 +7,14 @@
 **Plan**: `docs/planning/TASK-088-runtime-upgrade-0157.md`
 
 - [x] Verify installed runtime and retained recovery artifact.
-- [ ] Validate and build clean 0.15.7 artifacts.
-- [ ] Complete transactional upgrade and restart the tray.
-- [ ] Verify installed tab, services, hooks and schema; record and commit evidence.
+- [x] Validate and build clean 0.15.7 artifacts.
+- [x] Complete transactional upgrade and restart the tray.
+- [x] Verify installed tab, services, hooks and schema; record evidence.
+
+**Result**: installed 0.15.7, healthy schema 5, three active services and a
+running tray with zero restarts. Installed Mouse and keyboard tab verified
+offscreen; no physical input was sent. The tray dependency packaging follow-up
+from Task 086 is resolved. Real integration E2E/publication gates remain open.
 
 ### Task 087 - Mouse and keyboard GUI controls
 
