@@ -1,6 +1,6 @@
 [project]
 name = "ai-presence-monitor"
-version = "0.15.6"
+version = "0.15.7"
 description = "Local AI-worker presence monitor with alerts and guarded automation."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -39,6 +39,7 @@ dev = [
 ]
 tray = [
     "PySide6>=6.7",
+    "cryptography>=42,<48",
 ]
 sync = [
     "cryptography>=42,<48",

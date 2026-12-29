@@ -1,3 +1,11 @@
+ai-presence-monitor (0.15.7-2) UNRELEASED; urgency=medium
+
+  * Add explicit per-project mouse and keyboard controls in the tray.
+  * Bound and cancel physical input with target and focus validation.
+  * Include the synchronization dependency in the tray extra.
+
+ -- Josue Amaral <josueamaral15@gmail.com>  Tue, 29 Dec 2026 12:00:00 -0300
+
 ai-presence-monitor (0.15.6-2) UNRELEASED; urgency=medium
 
   * Use a white logo and readable Agent Chat message colors.

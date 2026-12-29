@@ -2,6 +2,15 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 088 - Authorized runtime upgrade 0.15.7
+
+**Plan**: `docs/planning/TASK-088-runtime-upgrade-0157.md`
+
+- [x] Verify installed runtime and retained recovery artifact.
+- [ ] Validate and build clean 0.15.7 artifacts.
+- [ ] Complete transactional upgrade and restart the tray.
+- [ ] Verify installed tab, services, hooks and schema; record and commit evidence.
+
 ### Task 087 - Mouse and keyboard GUI controls
 
 **Plan**: `docs/planning/TASK-087-mouse-keyboard-controls.md`

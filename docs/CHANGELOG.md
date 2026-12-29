@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2026-12-29 - v0.15.7
+
+- Declared the synchronization library in the tray extra, matching the desktop
+  module imports and preventing missing-dependency failures on fresh installs.
 
 - Added a separate Mouse and keyboard tab with per-project saved position,
   target, delay, click, message and Enter options. Execution is one-shot,
