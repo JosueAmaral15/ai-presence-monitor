@@ -7,9 +7,17 @@
 **Plan**: `docs/planning/TASK-090-runtime-upgrade-0158.md`
 
 - [x] Verify current runtime health and prepare version metadata.
-- [ ] Validate and package a clean candidate.
+- [x] Validate and package a clean candidate.
 - [ ] Execute one authorized transaction and restart the tray.
 - [ ] Verify installed scheduling fields, services, hooks and task preservation.
+
+**Checkpoint**: bundle 0.15.8 verified at `b7bf7b3`. The authorized transaction
+failed on the Discord observer systemd start limit; automatic rollback restored
+0.15.7 and the database snapshot but failed at the same service restart. A
+bounded reset/start restored all services; strict doctor and tray checks pass.
+No transaction retry was made. A new upgrade attempt requires confirmation.
+Investigate updater phase-aware recovery so a service start-limit failure does
+not unnecessarily reinstall the old package and restore the database.
 
 
 ### Task 089 - Mouse and keyboard scheduling features
