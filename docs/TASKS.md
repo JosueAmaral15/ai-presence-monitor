@@ -2,6 +2,16 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 090 - Authorized runtime upgrade 0.15.8
+
+**Plan**: `docs/planning/TASK-090-runtime-upgrade-0158.md`
+
+- [x] Verify current runtime health and prepare version metadata.
+- [ ] Validate and package a clean candidate.
+- [ ] Execute one authorized transaction and restart the tray.
+- [ ] Verify installed scheduling fields, services, hooks and task preservation.
+
+
 ### Task 089 - Mouse and keyboard scheduling features
 
 **Plan**: `docs/planning/TASK-089-mouse-keyboard-scheduling.md`

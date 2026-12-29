@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-29 - v0.15.8
 
 - Added event triggers and bounded, exact-session-confirmed repeats to Mouse
   and keyboard controls, with per-project persisted settings and live progress.
