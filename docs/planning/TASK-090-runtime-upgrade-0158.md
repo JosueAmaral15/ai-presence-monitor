@@ -55,10 +55,31 @@ five hooks and all three services active. The tray remains active/running with
 zero restarts. The explicit Task 090 label is preserved. Source improvements
 and the verified 0.15.8 candidate remain intact.
 
-## Next step
+## Authorized retry completion
 
-Obtain confirmation for a new upgrade attempt after verifying service start
-limits and available storage. Do not automatically retry the failed transaction.
-Separately investigate phase-aware updater recovery: service restart failures
+The user explicitly authorized one new attempt after the diagnosed failure.
+Preflight found 668 MiB free, healthy installed 0.15.7/schema 5, all services
+active and zero reply-observer restarts. The candidate wheel still matched
+SHA-256 `91a7645b11fe02c1c3fd2bcba0108ccc667b74e7040447e438308c12a68e8ee3`.
+Dry-run returned `would_upgrade`; the new real transaction returned `completed`.
+
+Successful manifest:
+`~/.local/state/ai-presence-monitor/backups/upgrade-0.15.7-to-0.15.8-20261229-191920-677912a6/manifest.json`
+
+- Installed runtime: 0.15.8, schema 5 with integrity OK.
+- Strict doctor: all checks OK, three services active, five hooks installed.
+- Installed `pip check`: no broken requirements.
+- Restarted tray: active/running, zero restarts.
+- Explicit task label survived the transaction unchanged.
+- Installed-package isolated GUI smoke passed; screenshot
+  `/tmp/ai-presence-090-installed-tab.png` was visually inspected. Trigger,
+  delay, repeat interval, exact confirmation session and maximum sends are
+  visible without clipping. Test imported site-packages, not checkout source.
+- No physical input or production preference changes were performed.
+
+## Remaining follow-up
+
+Investigate phase-aware updater recovery: service restart failures
 should not unnecessarily trigger database restoration. Keep the historical
-failed manifest unchanged and record any new transaction independently.
+failed manifest unchanged. Main/publication and real physical-input E2E remain
+separate gates; successful runtime upgrade does not satisfy those gates.

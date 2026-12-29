@@ -8,14 +8,17 @@
 
 - [x] Verify current runtime health and prepare version metadata.
 - [x] Validate and package a clean candidate.
-- [ ] Execute one authorized transaction and restart the tray.
-- [ ] Verify installed scheduling fields, services, hooks and task preservation.
+- [x] Execute the newly authorized transaction and restart the tray.
+- [x] Verify installed scheduling fields, services, hooks and task preservation.
 
 **Checkpoint**: bundle 0.15.8 verified at `b7bf7b3`. The authorized transaction
 failed on the Discord observer systemd start limit; automatic rollback restored
 0.15.7 and the database snapshot but failed at the same service restart. A
 bounded reset/start restored all services; strict doctor and tray checks pass.
-No transaction retry was made. A new upgrade attempt requires confirmation.
+No automatic transaction retry was made. The user subsequently authorized one
+new attempt, which completed successfully; installed runtime is now 0.15.8.
+Strict doctor, dependencies, installed GUI smoke test, task-label preservation
+and tray health passed. No physical input was sent.
 Investigate updater phase-aware recovery so a service start-limit failure does
 not unnecessarily reinstall the old package and restore the database.
 
@@ -31,7 +34,7 @@ not unnecessarily reinstall the old package and restore the database.
 
 **Evidence**: 601 tests, 87% coverage, Ruff, mypy (85 files), strict MkDocs,
 shell syntax and package builds passed. Isolated GUI rendering shows every new
-field. Installed 0.15.7 is unchanged; deployment and real input E2E are separate.
+field. Runtime deployment completed in Task 090; real input E2E remains separate.
 
 ### Task 088 - Authorized runtime upgrade 0.15.7
 
