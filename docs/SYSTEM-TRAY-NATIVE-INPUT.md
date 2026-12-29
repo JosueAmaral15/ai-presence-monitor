@@ -505,3 +505,28 @@ relativo explicito e resolvido a partir do diretorio do `.env`.
 - Ferramentas genericas de LLM podem chegar ao mesmo resultado por function
   calling ou MCP, invocando a CLI como ferramenta autorizada; nao precisam
   simular um cursor.
+## Mouse and Keyboard Tab
+
+In **Automation controls**, select the project or agent, then open **Mouse and
+keyboard**. This tab is independent from native Prompt Rules and Availability
+Recovery. It requires a Linux X11 desktop, `xdotool`, and `xclip` when typing.
+
+1. Enable **Allow mouse and keyboard fallback** in **Controls**.
+2. In the new tab, enable the action and enter a specific window title pattern.
+   Optionally enter its decimal X11 window ID; ambiguous title matches fail.
+3. Set horizontal/vertical percentages relative to that window (defaults
+   50%/90%), delay in minutes (default 1), and the click action.
+4. Select **Type message**, edit the message (default `continue`), and choose
+   whether to press Enter. Move-only and click-only actions are supported.
+5. **Save** persists the selected project's fields without scheduling input.
+   Reopen the dialog and use **Run once...** to confirm one execution. Run once
+   uses the current fields without saving them and never repeats automatically.
+6. **Cancel pending action**, closing/saving the dialog, changing the project,
+   or revoking the GUI permission cancels the pending execution. Input already
+   emitted cannot be undone. Keep the dialog open until execution completes.
+
+The target is captured before waiting and validated again after the delay.
+Keyboard input stops if another window has focus. The clipboard is restored.
+Saved settings survive restart, but pending jobs deliberately do not restart.
+The status reports transport only, not agent receipt; this action does not
+fabricate worker activity. Do not put credentials in the saved message.

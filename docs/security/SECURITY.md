@@ -1331,3 +1331,20 @@ o canal para senhas ou tokens. `input_emitted` comprova somente conclusao do
 transporte; mesmo um hook posterior da sessao correta nao prova que o agente
 interpretou corretamente a resposta. Timeout ou rejeicao permanecem incertos e
 exigem verificacao humana antes de um retry manual.
+
+## Task 087 - Explicit Mouse and Keyboard GUI Action
+
+- Disabled by default, with per-project private settings and independent GUI
+  permission. Save/load never arms an execution; each Run once needs human
+  confirmation. No native prompt-rule or recovery observer invokes this path.
+- Linux X11 only. Target title/ID are captured before waiting and validated
+  again afterward. Foreground is checked before each keyboard event.
+- Wait is cancellable. Profile changes, dialog completion and GUI-permission
+  revocation request cancellation. Already emitted events cannot be undone.
+- Each external X11 command has a five-second timeout; cancellation is checked
+  between commands. A timeout is uncertain and never retried automatically.
+- No shell interpolation, no automatic retry, no synthetic presence updates.
+  Clipboard restoration runs even on cancellation or failure.
+- CLI status omits saved message, title and window ID. No secrets should be
+  entered into the saved message. Same-user processes remain trusted.
+- Tests use mocked transport; real desktop input E2E remains separately gated.

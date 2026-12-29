@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -127,8 +128,39 @@ class X11GuiAnswerDispatcher:
     ) -> None:
         if not text:
             raise GuiDispatchError("O texto para entrega nao pode ficar vazio.")
+        self.dispatch_actions(
+            target=target, text=text, allow_title_change=allow_title_change,
+        )
+
+    def dispatch_actions(
+        self,
+        *,
+        target: WindowTarget,
+        text: str,
+        allow_title_change: bool = False,
+        click: str = "left",
+        press_enter: bool = True,
+        cancel: threading.Event | None = None,
+        verify_foreground: bool = False,
+    ) -> None:
+        if click not in ("none", "left", "right", "double_left"):
+            raise GuiDispatchError("Invalid click action.")
+
+        def checkpoint() -> None:
+            if cancel is not None and cancel.is_set():
+                raise GuiDispatchError("Cancelled; already emitted input cannot be undone.")
+
+        def keyboard_checkpoint() -> None:
+            checkpoint()
+            if verify_foreground:
+                active = self._run(["xdotool", "getactivewindow"]).stdout.decode().strip()
+                if active != validated_target.window_id:
+                    raise GuiDispatchError("Target lost focus; keyboard input stopped.")
+
+        checkpoint()
         self._require_tool("xdotool")
-        self._require_tool("xclip")
+        if text:
+            self._require_tool("xclip")
         validated_target = self.capture_target(
             title_pattern=target.pattern,
             window_id=target.window_id,
@@ -142,15 +174,18 @@ class X11GuiAnswerDispatcher:
                 "O titulo da janela alvo mudou desde a publicacao da pergunta."
             )
         geometry = self._window_geometry(validated_target.window_id)
-        click_x = round(geometry["WIDTH"] * self.x_ratio)
-        click_y = round(geometry["HEIGHT"] * self.y_ratio)
+        click_x = min(geometry["WIDTH"] - 1, round(geometry["WIDTH"] * self.x_ratio))
+        click_y = min(geometry["HEIGHT"] - 1, round(geometry["HEIGHT"] * self.y_ratio))
 
-        previous_clipboard = self._read_clipboard()
+        previous_clipboard = self._read_clipboard() if text else None
         try:
-            self._write_clipboard(text.encode("utf-8"))
+            checkpoint()
+            if text:
+                self._write_clipboard(text.encode("utf-8"))
             self._run(
                 ["xdotool", "windowactivate", "--sync", validated_target.window_id]
             )
+            checkpoint()
             self._run(
                 [
                     "xdotool",
@@ -162,14 +197,22 @@ class X11GuiAnswerDispatcher:
                     str(click_y),
                 ]
             )
-            self._run(
-                ["xdotool", "click", "--window", validated_target.window_id, "1"]
-            )
-            self._run(["xdotool", "key", "--clearmodifiers", "ctrl+v"])
-            self._run(["xdotool", "key", "--clearmodifiers", "Return"])
+            checkpoint()
+            if click != "none":
+                arguments = ["xdotool", "click", "--window", validated_target.window_id]
+                if click == "double_left":
+                    arguments += ["--repeat", "2", "--delay", "100"]
+                self._run(arguments + ["3" if click == "right" else "1"])
+            if text:
+                keyboard_checkpoint()
+                self._run(["xdotool", "key", "--clearmodifiers", "ctrl+v"])
+            if press_enter:
+                keyboard_checkpoint()
+                self._run(["xdotool", "key", "--clearmodifiers", "Return"])
             time.sleep(0.1)
         finally:
-            self._write_clipboard(previous_clipboard or b"")
+            if text:
+                self._write_clipboard(previous_clipboard or b"")
 
     def _window_title(self, window_id: str) -> str:
         result = self._run(["xdotool", "getwindowname", window_id])
@@ -232,6 +275,7 @@ class X11GuiAnswerDispatcher:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     check=False,
+                    timeout=5,
                 )
             else:
                 result = subprocess.run(
@@ -239,7 +283,10 @@ class X11GuiAnswerDispatcher:
                     input=input_data,
                     capture_output=True,
                     check=False,
+                    timeout=5,
                 )
+        except subprocess.TimeoutExpired as exc:
+            raise GuiDispatchError("GUI command timed out; input may be partial.") from exc
         except OSError as exc:
             raise GuiDispatchError(f"Falha ao executar {command[0]}: {exc}.") from exc
         if check and result.returncode != 0:

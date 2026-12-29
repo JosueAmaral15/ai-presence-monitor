@@ -678,15 +678,33 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             recovery_layout.addWidget(self.availability_status)
             recovery_layout.addStretch()
 
+            from .mouse_keyboard_widget import MouseKeyboardPanel
+
+            self.mouse_keyboard = MouseKeyboardPanel(self.gui.isChecked)
+            self.mouse_keyboard.load(settings.mouse_keyboard)
+            self.tabs.addTab(self.mouse_keyboard, "Mouse and keyboard")
+            self.finished.connect(lambda _result: self.mouse_keyboard.cancel())
+            self.gui.toggled.connect(
+                lambda allowed: None if allowed else self.mouse_keyboard.cancel()
+            )
+
             self.profile.currentIndexChanged.connect(self._load_selected_profile)
             self._rebuild_rules(settings)
             buttons = QDialogButtonBox(
                 QDialogButtonBox.StandardButton.Save
                 | QDialogButtonBox.StandardButton.Cancel
             )
-            buttons.accepted.connect(self.accept)
+            buttons.accepted.connect(self._accept_validated)
             buttons.rejected.connect(self.reject)
             layout.addWidget(buttons)
+
+        def _accept_validated(self) -> None:
+            try:
+                self.result_settings()
+            except (ControlError, ValueError) as exc:
+                QMessageBox.warning(self, "Invalid preferences", str(exc))
+                return
+            self.accept()
 
         def _load_selected_profile(self, _index: int = -1) -> None:
             profile_id = selected_profile(self.profile)
@@ -695,6 +713,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             self.automation.setChecked(settings.task_automation_enabled)
             self.native.setChecked(settings.native_input_enabled)
             self.gui.setChecked(settings.gui_fallback_enabled)
+            self.mouse_keyboard.load(settings.mouse_keyboard)
             self.remote.setChecked(settings.remote_input_enabled)
             self.sync.setChecked(settings.sync_activity_enabled)
             populate_session_combo(
@@ -818,8 +837,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             return selected_profile(self.profile)
 
         def result_settings(self) -> ControlSettings:
+            try:
+                mouse_keyboard = self.mouse_keyboard.settings()
+            except ValueError as exc:
+                raise ControlError(str(exc)) from exc
             settings = replace(
                 self._original,
+                mouse_keyboard=mouse_keyboard,
                 task_automation_enabled=self.automation.isChecked(),
                 native_input_enabled=self.native.isChecked(),
                 gui_fallback_enabled=self.gui.isChecked(),
@@ -1410,7 +1434,9 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 preferences_dialog.windowFlags()
                 & Qt.WindowType.WindowMaximizeButtonHint
             )
-            or labels != ("Controls", "Prompt rules", "Availability recovery")
+            or labels != (
+                "Controls", "Prompt rules", "Availability recovery", "Mouse and keyboard",
+            )
             or preferences_dialog.availability_text.maxLength()
             != MAX_SCHEDULED_PROMPT_TEXT_LENGTH
             or trigger_values
@@ -1432,13 +1458,15 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             )
         if screenshot_path is not None:
             screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            preferences_dialog.tabs.setCurrentWidget(preferences_dialog.mouse_keyboard)
+            app.processEvents()
             if not preferences_dialog.grab().save(str(screenshot_path)):
                 raise TrayUnavailableError(
                     "nao foi possivel salvar a captura de preferencias."
                 )
         print(
             "Preferencias construidas com Controls, Prompt rules e "
-            "Availability recovery."
+            "Availability recovery, Mouse and keyboard."
         )
         rule_editor.close()
         preferences_dialog.close()

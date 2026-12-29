@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added a separate Mouse and keyboard tab with per-project saved position,
+  target, delay, click, message and Enter options. Execution is one-shot,
+  explicitly confirmed and cancellable; saving does not schedule input.
+- Added fail-closed target/focus checks and sanitized status for these settings.
+
 ## 2026-12-28 - v0.15.6
 
 - Replaced the logo's green marks with white in the application and offline

@@ -2,6 +2,21 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 087 - Mouse and keyboard GUI controls
+
+**Plan**: `docs/planning/TASK-087-mouse-keyboard-controls.md`
+
+- [x] Add validated per-project preferences and backward-compatible persistence.
+- [x] Add a separate tab with target, position, delay, click, text and Enter.
+- [x] Add one-shot confirmation, cancellation and fail-closed X11 execution.
+- [x] Test persistence, isolation, cancellation, transport and Qt construction.
+- [x] Document behavior and validate; keep real desktop E2E separate.
+
+**Evidence**: 593 tests passed with 87% coverage; Ruff, mypy, strict MkDocs,
+shell checks, sdist/wheel builds and isolated Qt rendering passed. Implemented
+on `codex/mouse-keyboard-controls`; installed 0.15.6 is unchanged. Deployment
+and a real physical-input E2E remain separate authorized operations.
+
 ### Task 086 - White logo and runtime upgrade 0.15.6
 
 **Status**: completed and validated locally; publication gates remain separate.

@@ -977,6 +977,9 @@ def _control(args: argparse.Namespace, config: AppConfig) -> int:
             store.save(settings, profile_id)
 
     settings_payload = dict(settings.__dict__)
+    mouse_keyboard = settings_payload.pop("mouse_keyboard")
+    settings_payload["mouse_keyboard_enabled"] = mouse_keyboard.enabled
+    settings_payload["mouse_keyboard_text_configured"] = bool(mouse_keyboard.text)
     scheduled_text = settings_payload.pop("scheduled_prompt_text")
     settings_payload["scheduled_prompt_text_configured"] = bool(scheduled_text)
     prompt_rules = settings_payload.pop("prompt_rules")

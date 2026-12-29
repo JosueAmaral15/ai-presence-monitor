@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import AppConfig
+from .mouse_keyboard import MouseKeyboardSettings
 
 CONTROL_VERSION = 1
 DEFAULT_SCHEDULED_PROMPT_DELAY_MINUTES = 270
@@ -151,6 +152,7 @@ class ControlSettings:
     scheduled_prompt_last_attempt_at: float | None = None
     prompt_rules: tuple[PromptRule, ...] = ()
     quota_recovery_rules: tuple[QuotaRecoveryRule, ...] = ()
+    mouse_keyboard: MouseKeyboardSettings = MouseKeyboardSettings()
 
     @classmethod
     def from_config(cls, config: AppConfig) -> ControlSettings:
@@ -301,6 +303,7 @@ class ControlStore:
         defaults: ControlSettings,
     ) -> ControlSettings:
         settings = ControlSettings(
+            mouse_keyboard=_mouse_keyboard_value(values, defaults.mouse_keyboard),
             task_automation_enabled=_bool_value(
                 values,
                 "task_automation_enabled",
@@ -453,6 +456,7 @@ def _clean_optional(value: str | None) -> str | None:
 def _profile_defaults(settings: ControlSettings) -> ControlSettings:
     return replace(
         settings,
+        mouse_keyboard=MouseKeyboardSettings(),
         scheduled_prompt_enabled=False,
         scheduled_prompt_thread_id=None,
         scheduled_prompt_due_at=None,
@@ -754,11 +758,24 @@ def _quota_recovery_rules_value(
 
 
 def _validate_settings(settings: ControlSettings) -> None:
+    try:
+        settings.mouse_keyboard.validate()
+    except ValueError as exc:
+        raise ControlError(str(exc)) from exc
     if not isinstance(settings.desktop_notifications_enabled, bool):
         raise ControlError("Desktop notifications control must be boolean.")
     _validate_scheduled_prompt(settings)
     _validate_prompt_rules(settings)
     _validate_quota_recovery_rules(settings)
+
+
+def _mouse_keyboard_value(
+    values: dict[str, Any], default: MouseKeyboardSettings,
+) -> MouseKeyboardSettings:
+    try:
+        return MouseKeyboardSettings.from_values(values.get("mouse_keyboard"), default)
+    except (ValueError, TypeError) as exc:
+        raise ControlError("Invalid mouse and keyboard preferences.") from exc
 
 
 def _validate_quota_recovery_rules(settings: ControlSettings) -> None:
