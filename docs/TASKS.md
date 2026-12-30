@@ -2,6 +2,16 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 092 - Authorized runtime upgrade 0.15.9
+
+**Plan**: `docs/planning/TASK-092-runtime-upgrade-0159.md`
+
+- [x] Review storage and runtime preflight; isolate existing Discord 403 failure.
+- [ ] Validate and build clean 0.15.9 candidate.
+- [ ] Execute authorized transaction and restart tray.
+- [ ] Validate installed global gate and preserve service/task state.
+
+
 ### Task 091 - Global automation gate
 
 **Plan**: `docs/planning/TASK-091-global-automation-gate.md`

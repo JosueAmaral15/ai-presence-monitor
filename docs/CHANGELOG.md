@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-30 - v0.15.9
 
 - Enforce the global task automation gate across existing project profiles,
   prompt rules, availability recovery, delayed CLI continue and physical-input
