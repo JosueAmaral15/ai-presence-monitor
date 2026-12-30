@@ -263,6 +263,12 @@ class MouseKeyboardPanel(QWidget):
 
     def poll(self) -> None:
         if self.worker is not None and self.worker.is_alive():
+            try:
+                allowed = self.permission()
+            except (ControlError, OSError, ValueError):
+                allowed = False
+            if not allowed:
+                self.cancel()
             if not self.cancel_event.is_set():
                 remaining = max(0, int(self.due_at - time.monotonic()))
                 self.status.setText(

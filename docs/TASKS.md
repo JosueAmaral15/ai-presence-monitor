@@ -2,6 +2,20 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 091 - Global automation gate
+
+**Plan**: `docs/planning/TASK-091-global-automation-gate.md`
+
+- [x] Diagnose global default versus saved profile behavior.
+- [x] Enforce a shared global AND project gate without erasing profile settings.
+- [x] Cover scheduled/native/physical automation and cancellation with tests.
+- [x] Document boundaries and validate.
+
+**Evidence**: full quality gate passed; final coverage run includes 606 tests,
+87% coverage. Ruff, mypy (85 files), strict docs, shell and package builds pass.
+Isolated GUI render inspected. Runtime 0.15.8 is unchanged; deployment remains
+a separate upgrade. No real input or production configuration changes occurred.
+
 ### Task 090 - Authorized runtime upgrade 0.15.8
 
 **Plan**: `docs/planning/TASK-090-runtime-upgrade-0158.md`

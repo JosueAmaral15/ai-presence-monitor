@@ -289,6 +289,26 @@ No Linux, a factory usa systemd de usuario. No Windows, usa Task Scheduler.
 
 ## Autorizacoes e Bandeja
 
+### Global automation pause
+
+The tray action **Enable task automation (all projects)** is a global gate,
+not just a default for new profiles. Unchecking it pauses native prompt rules,
+availability recovery, legacy scheduled prompts and Mouse and keyboard actions
+for every project. Pending physical input is cancelled at its next permission
+check; input already emitted cannot be recalled.
+
+Project checkboxes and rule fields remain saved. Re-enabling the global gate
+does not enable a disabled project. Previously enabled rules may become eligible
+again, including overdue rules; a cancelled physical-input schedule requires a
+new human confirmation. Manual chat, monitoring, alerts and device sync remain
+independent of this task-automation gate.
+
+The CLI equivalent is `ai-presence control disable task-automation` (and
+`enable` to resume). `control show --profile WORKER_ID --json` includes
+`effective_task_automation_enabled` alongside the saved profile preference.
+Even `continue --authorize-once` cannot bypass a global pause; dry-run remains
+available. Changing unrelated options does not erase or re-enable automation.
+
 Consulte a politica compartilhada:
 
 ```bash

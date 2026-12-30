@@ -39,7 +39,7 @@ def due_usage_rule_targets(
     targets: list[UsageRuleTarget] = []
     for profile_id in control_store.list_profile_ids():
         settings = control_store.load(profile_id)
-        if not settings.task_automation_enabled:
+        if not control_store.automation_allowed(profile_id):
             continue
         if presence_store.get_worker(profile_id) is None:
             continue

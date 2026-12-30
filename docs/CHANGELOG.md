@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Enforce the global task automation gate across existing project profiles,
+  prompt rules, availability recovery, delayed CLI continue and physical-input
+  schedules without erasing saved settings. Show effective automation status
+  in the GUI and CLI; global pause cannot be bypassed by one-shot continue.
+
 ## 2026-12-29 - v0.15.8
 
 - Added event triggers and bounded, exact-session-confirmed repeats to Mouse

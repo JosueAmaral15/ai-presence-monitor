@@ -151,7 +151,7 @@ def _process_prompt_rules_before_usage(
     results: list[tuple[str, bool, PromptRuleRunResult]] = []
     for profile_id in control_store.list_profile_ids():
         settings = control_store.load(profile_id)
-        if not settings.task_automation_enabled:
+        if not control_store.automation_allowed(profile_id):
             continue
         for requires_usage in (False, True):
             if not any(

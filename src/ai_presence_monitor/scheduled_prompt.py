@@ -110,7 +110,7 @@ def process_due_scheduled_prompt(
     settings = store.load(profile_id)
     if not settings.scheduled_prompt_enabled:
         return ScheduledPromptRunResult("disabled")
-    if not settings.task_automation_enabled:
+    if not store.automation_allowed(profile_id):
         return ScheduledPromptRunResult("automation_disabled")
     due_at = settings.scheduled_prompt_due_at
     if due_at is None or due_at > checked_at:

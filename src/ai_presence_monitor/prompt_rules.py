@@ -173,7 +173,7 @@ def process_prompt_rules(
     settings = store.load(profile_id)
     if not settings.prompt_rules:
         return PromptRuleRunResult("disabled")
-    if not settings.task_automation_enabled:
+    if not store.automation_allowed(profile_id):
         return PromptRuleRunResult("automation_disabled")
 
     waiting: PromptRuleRunResult | None = None
@@ -276,6 +276,8 @@ def process_prompt_rules(
             )
             continue
 
+        if not store.automation_allowed(profile_id):
+            return PromptRuleRunResult("automation_disabled")
         claimed = replace(
             rule,
             enabled=False,

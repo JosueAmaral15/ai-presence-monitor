@@ -1351,6 +1351,13 @@ exigem verificacao humana antes de um retry manual.
 
 ## Task 089 - Bounded Physical-Input Schedules
 
+Task 091 adds a global AND project permission gate across automation. Saved
+profile flags never override a disabled global flag. The CLI cannot bypass the
+global pause with one-shot continuation authorization, and delayed CLI input
+rechecks before dispatch. GUI pending actions cancel on live permission
+revocation. Already emitted input cannot be recalled; manual chat, monitoring
+and alerts remain independent. Tests use isolated state and mocked transport.
+
 - One human confirmation authorizes one bounded schedule with a frozen target,
   trigger, message and send limit. Save/restart never starts or resumes input.
 - Event/repeat schedules require a selected project with an active accepted

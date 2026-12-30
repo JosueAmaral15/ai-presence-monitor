@@ -224,6 +224,13 @@ class ControlStore:
             return profile_defaults
         return self._settings_from_values(values, defaults=profile_defaults)
 
+    def automation_allowed(self, profile_id: str | None = None) -> bool:
+        """Keep saved preferences intact while enforcing the global pause."""
+        return (
+            self.load().task_automation_enabled
+            and self.load(profile_id).task_automation_enabled
+        )
+
     def list_profile_ids(self) -> tuple[str, ...]:
         payload = self._read_payload()
         profiles = self._profile_values(payload)

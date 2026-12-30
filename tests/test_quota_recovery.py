@@ -70,7 +70,7 @@ def snapshot(
 
 class QuotaRecoveryTests(unittest.TestCase):
     def make_stores(self, root: Path) -> tuple[ControlStore, PresenceStore]:
-        controls = ControlStore(root / "control.json", ControlSettings())
+        controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
         presence = PresenceStore(root / "presence.db")
         presence.record_event(
             worker_id="worker-1",

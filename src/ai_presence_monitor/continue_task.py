@@ -73,6 +73,7 @@ def execute_continue_task(
     queue_client: CodexQueueClient | None = None,
     controls: ControlSettings | None = None,
     wait: Callable[[int], None] = countdown,
+    permission_check: Callable[[], bool] | None = None,
     now: float | None = None,
 ) -> ContinueTaskResult:
     text = config.continue_message if message is None else message
@@ -179,6 +180,8 @@ def execute_continue_task(
         if selected_transport == "native":
             assert resolved_thread is not None
             wait(delay)
+            if permission_check is not None and not permission_check():
+                raise ContinueTaskError("Task automation was paused before dispatch.")
             native_result = native_client.send(
                 thread_id=resolved_thread,
                 text=text,
@@ -200,6 +203,8 @@ def execute_continue_task(
                 window_id=window_id,
             )
             wait(delay)
+            if permission_check is not None and not permission_check():
+                raise ContinueTaskError("Task automation was paused before dispatch.")
             actor.dispatch_text(
                 target=target,
                 text=text,

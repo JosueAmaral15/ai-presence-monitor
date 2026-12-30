@@ -75,7 +75,7 @@ class PromptRuleTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                 presence.record_event(
@@ -264,7 +264,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_red_rule_rearm_does_not_reuse_an_old_red_event(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                 presence.record_event(
@@ -319,7 +319,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_red_rule_cancels_initial_due_time_after_new_activity(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                 presence.record_event(
@@ -390,7 +390,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_one_shot_dispatches_once_and_persists_all_fields(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             rule = configure_prompt_rule(
                 None,
@@ -443,7 +443,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_usage_gate_waits_until_fresh_account_evidence_is_available(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             diagnostics = DiagnosticStore(root / "presence.db")
             rule = configure_prompt_rule(
@@ -514,7 +514,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_usage_gate_rejects_stale_and_cross_scope_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             diagnostics = DiagnosticStore(root / "presence.db")
             rule = configure_prompt_rule(
@@ -578,7 +578,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_repetition_waits_for_exact_session_hook_and_stops_at_limit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             session_id = "11111111-1111-4111-8111-111111111111"
             rule = configure_prompt_rule(
@@ -650,7 +650,7 @@ class PromptRuleTests(unittest.TestCase):
         for protocol, red_at in cases:
             with self.subTest(protocol=protocol), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                control = ControlStore(root / "control.json", ControlSettings())
+                control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
                 presence = PresenceStore(root / "presence.db")
                 worker_id = f"worker-{protocol}"
                 with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
@@ -714,7 +714,7 @@ class PromptRuleTests(unittest.TestCase):
         for protocol, trigger, event_at in cases:
             with self.subTest(protocol=protocol, trigger=trigger), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                control = ControlStore(root / "control.json", ControlSettings())
+                control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
                 presence = PresenceStore(root / "presence.db")
                 worker_id = f"worker-{protocol}-{trigger}"
                 with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
@@ -763,7 +763,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_new_activity_recalculates_an_existing_event_deadline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                 presence.record_event(
@@ -832,7 +832,7 @@ class PromptRuleTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                 presence.record_event(
@@ -903,7 +903,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_271_minute_rule_waits_until_exact_session_is_readable(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             rule = configure_prompt_rule(
                 None,
@@ -950,7 +950,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_failure_disables_rule_and_multiple_rules_dispatch_one_per_poll(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             rules = [
                 configure_prompt_rule(
@@ -1002,7 +1002,7 @@ class PromptRuleTests(unittest.TestCase):
     def test_profile_disable_and_profile_isolation_block_dispatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control = ControlStore(root / "control.json", ControlSettings())
+            control = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             rule = configure_prompt_rule(
                 None,

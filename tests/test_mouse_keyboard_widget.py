@@ -46,6 +46,25 @@ class MouseKeyboardWidgetTests(unittest.TestCase):
             self.panel.start_once()
         self.assertIsNone(self.panel.worker)
 
+    def test_live_permission_revocation_cancels_pending_input(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        entered = threading.Event()
+
+        def run(_settings, *, authorized, gui_allowed, cancel):
+            entered.set()
+            cancel.wait(2)
+            return "Cancelled before input."
+
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
+                patch("ai_presence_monitor.mouse_keyboard_widget.run_mouse_keyboard", side_effect=run):
+            self.panel.start_once()
+            self.assertTrue(entered.wait(1))
+            self.panel.permission = lambda: False
+            self.panel.poll()
+            self.assertTrue(self.panel.cancel_event.is_set())
+            self.panel.worker.join(timeout=2)
+
     def test_schedule_fields_round_trip_without_arming(self) -> None:
         from ai_presence_monitor.mouse_keyboard import MouseKeyboardSettings
 

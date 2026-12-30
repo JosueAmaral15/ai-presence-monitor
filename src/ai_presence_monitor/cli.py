@@ -838,7 +838,11 @@ def _dispatch_answer(args: argparse.Namespace, config: AppConfig) -> int:
 
 def _continue_task(args: argparse.Namespace, config: AppConfig) -> int:
     worker_id, _, _, _ = _identity(args, config)
-    controls = ControlStore.from_config(config).load(worker_id)
+    control_store = ControlStore.from_config(config)
+    controls = control_store.load(worker_id)
+    if not args.dry_run and not control_store.load().task_automation_enabled:
+        print("Falha: automacao de tarefas desativada globalmente; enable task automation before continue.", file=sys.stderr)
+        return 2
     if (
         not args.dry_run
         and not controls.task_automation_enabled
@@ -869,6 +873,11 @@ def _continue_task(args: argparse.Namespace, config: AppConfig) -> int:
             native_detached=getattr(args, "detach", None),
             dry_run=args.dry_run,
             controls=controls,
+            permission_check=lambda: (
+                control_store.load().task_automation_enabled
+                and (control_store.automation_allowed(worker_id)
+                     or getattr(args, "authorize_once", False))
+            ),
         )
     except ContinueTaskError as exc:
         print(f"Falha ao executar continue: {exc}", file=sys.stderr)
@@ -977,6 +986,7 @@ def _control(args: argparse.Namespace, config: AppConfig) -> int:
             store.save(settings, profile_id)
 
     settings_payload = dict(settings.__dict__)
+    settings_payload["effective_task_automation_enabled"] = store.automation_allowed(profile_id)
     mouse_keyboard = settings_payload.pop("mouse_keyboard")
     settings_payload["mouse_keyboard_enabled"] = mouse_keyboard.enabled
     settings_payload["mouse_keyboard_text_configured"] = bool(mouse_keyboard.text)

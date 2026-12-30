@@ -46,7 +46,7 @@ class AutomationObserverTests(unittest.TestCase):
     def test_temporary_account_read_failure_is_fail_closed_and_recovers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             presence.record_event(
                 worker_id="worker-recovery",
@@ -158,7 +158,7 @@ class AutomationObserverTests(unittest.TestCase):
     def test_non_usage_rule_is_owned_by_observer_without_account_read(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             prompt = configure_prompt_rule(
                 None,
@@ -205,7 +205,7 @@ class AutomationObserverTests(unittest.TestCase):
     def test_local_cycle_defers_token_recovery_account_read(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             presence.record_event(
                 worker_id="worker-token",
@@ -250,7 +250,7 @@ class AutomationObserverTests(unittest.TestCase):
         for protocol, red_at in (("protocol1", 2_800.0), ("protocol2", 1_900.0)):
             with self.subTest(protocol=protocol), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                controls = ControlStore(root / "control.json", ControlSettings())
+                controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
                 presence = PresenceStore(root / "presence.db")
                 with patch("ai_presence_monitor.store.time.time", return_value=1_000.0):
                     presence.record_event(
@@ -349,7 +349,7 @@ class AutomationObserverTests(unittest.TestCase):
     def test_one_account_read_drives_prompt_and_quota_observers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             presence.record_event(
                 worker_id="worker-1",

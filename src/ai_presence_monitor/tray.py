@@ -551,6 +551,13 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             profile_form.addRow("Project or agent", self.profile)
             layout.addLayout(profile_form)
 
+            self.automation_status = QLabel()
+            layout.addWidget(self.automation_status)
+            self.automation_status_timer = QTimer(self)
+            self.automation_status_timer.timeout.connect(self._refresh_automation_status)
+            self.automation_status_timer.start(1000)
+            self._refresh_automation_status()
+
             self.tabs = QTabWidget()
             layout.addWidget(self.tabs)
             controls_tab = QWidget()
@@ -681,7 +688,8 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             from .mouse_keyboard_widget import MouseKeyboardPanel
 
             self.mouse_keyboard = MouseKeyboardPanel(
-                self.gui.isChecked, self._mouse_observer,
+                lambda: self.gui.isChecked() and control_store.automation_allowed(self.profile_id()),
+                self._mouse_observer,
                 lambda: [
                     (f"{session.task or 'no task'} | {session.session_id}", session.session_id)
                     for session in presence_store.list_codex_sessions(worker_id=self.profile_id())
@@ -711,6 +719,19 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
                 QMessageBox.warning(self, "Invalid preferences", str(exc))
                 return
             self.accept()
+
+        def _refresh_automation_status(self) -> None:
+            try:
+                allowed = control_store.automation_allowed(self.profile_id())
+                global_enabled = load_settings().task_automation_enabled
+                text = (
+                    "Automation globally paused"
+                    if not global_enabled else
+                    "Automation enabled" if allowed else "Automation paused for this project"
+                )
+            except (ControlError, OSError):
+                text = "Automation status unavailable"
+            self.automation_status.setText(text)
 
         def _mouse_observer(self, settings: Any) -> Any:
             from .mouse_keyboard_observer import MouseKeyboardObserver
@@ -1597,7 +1618,7 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
     )
     alarm_signals = AlarmSignals(app)
     alarm_thread: list[threading.Thread | None] = [None]
-    automation_action = QAction("Enable task automation (global default)", menu)
+    automation_action = QAction("Enable task automation (all projects)", menu)
     automation_action.setCheckable(True)
     automation_action.setChecked(load_settings().task_automation_enabled)
     notifications_action = QAction("Enable desktop notifications", menu)

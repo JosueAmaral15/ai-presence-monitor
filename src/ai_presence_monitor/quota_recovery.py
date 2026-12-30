@@ -226,7 +226,7 @@ def enabled_quota_recovery_targets(
                 active_task=False,
             )
             continue
-        if not settings.task_automation_enabled:
+        if not control_store.automation_allowed(profile_id):
             continue
         if any(rule.enabled for rule in settings.quota_recovery_rules):
             targets.append(QuotaRecoveryTarget(profile_id))
@@ -325,7 +325,7 @@ def process_quota_recovery_snapshot(
         profile_id=profile_id,
         active_task=True,
     )
-    if not settings.task_automation_enabled:
+    if not store.automation_allowed(profile_id):
         return tuple(
             QuotaRecoveryRunResult(profile_id, rule.window, "automation_disabled")
             for rule in settings.quota_recovery_rules
@@ -400,6 +400,9 @@ def process_quota_recovery_snapshot(
             )
             continue
 
+        if not store.automation_allowed(profile_id):
+            results.append(QuotaRecoveryRunResult(profile_id, original.window, "automation_disabled"))
+            break
         claimed = replace(
             original,
             last_state="dispatching",

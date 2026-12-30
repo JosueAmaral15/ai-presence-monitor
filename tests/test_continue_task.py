@@ -119,6 +119,25 @@ def set_worker_clock(
 
 
 class ContinueTaskTests(unittest.TestCase):
+    def test_permission_revoked_during_delay_blocks_both_transports(self) -> None:
+        for transport in ("native", "gui"):
+            with self.subTest(transport=transport), tempfile.TemporaryDirectory() as tmp:
+                config = replace(continue_config(Path(tmp)), continue_transport=transport,
+                                 codex_thread_id="exact")
+                queue = FakeQueueClient()
+                dispatcher = FakeDispatcher()
+                allowed = [True]
+
+                def wait(_seconds: int) -> None:
+                    allowed[0] = False
+
+                with self.assertRaisesRegex(ContinueTaskError, "paused before dispatch"):
+                    execute_continue_task(config=config, worker_id="worker", wait=wait,
+                                          queue_client=queue, dispatcher=dispatcher,
+                                          permission_check=lambda: allowed[0])
+                self.assertEqual(queue.sent, [])
+                self.assertEqual(dispatcher.dispatched, [])
+
     def test_native_transport_uses_exact_thread_without_gui(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

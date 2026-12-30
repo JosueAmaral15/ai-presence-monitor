@@ -20,7 +20,7 @@ class MouseKeyboardObserver:
         controls = self.controls.load(self.profile_id)
         eligible = bool(
             worker and worker.status == "active" and worker.current_task
-            and controls.gui_fallback_enabled and controls.task_automation_enabled
+            and controls.gui_fallback_enabled and self.controls.automation_allowed(self.profile_id)
         )
         if not eligible:
             return MouseRuleObservation(False)

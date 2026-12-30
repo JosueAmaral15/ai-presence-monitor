@@ -80,6 +80,14 @@ checkout do AI Presence Monitor.
 
 ## Maquina de Estados
 
+Global task automation now gates every project's automated continuation.
+`ai-presence control disable task-automation` pauses all projects while
+preserving their saved preferences. A profile remains disabled after global
+re-enable if its own permission is off. `control show --profile WORKER_ID
+--json` reports `effective_task_automation_enabled`. Do not infer permission
+from an enabled rule checkbox alone. Explicit `continue --authorize-once` does
+not bypass the global pause. Native input already dispatched cannot be recalled.
+
 ```text
 idle --start-task--> active --hooks/touch--> active --finish--> idle
 ```

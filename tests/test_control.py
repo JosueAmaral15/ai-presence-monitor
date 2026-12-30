@@ -23,6 +23,21 @@ from ai_presence_monitor.control import (
 
 
 class ControlStoreTests(unittest.TestCase):
+    def test_global_pause_preserves_and_dominates_saved_profiles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ControlStore(Path(tmp) / "control.json", ControlSettings())
+            enabled = ControlSettings(task_automation_enabled=True)
+            store.save(enabled)
+            store.save(enabled, "project-a")
+            store.save(ControlSettings(), "project-b")
+            self.assertTrue(store.automation_allowed("project-a"))
+            store.save(store.load().with_control("task-automation", False))
+            self.assertFalse(store.automation_allowed("project-a"))
+            self.assertTrue(store.load("project-a").task_automation_enabled)
+            store.save(store.load().with_control("task-automation", True))
+            self.assertTrue(store.automation_allowed("project-a"))
+            self.assertFalse(store.automation_allowed("project-b"))
+
     def test_missing_file_uses_config_defaults_without_writing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             config = make_config(Path(tmp))

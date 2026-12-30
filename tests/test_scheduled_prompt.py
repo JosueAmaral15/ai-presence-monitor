@@ -265,7 +265,7 @@ class ScheduledPromptTests(unittest.TestCase):
                 root = Path(tmp)
                 control_store = ControlStore(
                     root / "control.json",
-                    ControlSettings(),
+                    ControlSettings(task_automation_enabled=True),
                 )
                 presence_store = PresenceStore(root / "presence.db")
                 worker_id = f"worker-{protocol}"
@@ -326,7 +326,7 @@ class ScheduledPromptTests(unittest.TestCase):
     def test_red_gate_does_not_dispatch_for_idle_or_missing_worker(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            control_store = ControlStore(root / "control.json", ControlSettings())
+            control_store = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence_store = PresenceStore(root / "presence.db")
             client = FakeClient()
             for worker_id in ("idle-worker", "missing-worker"):

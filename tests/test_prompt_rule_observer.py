@@ -46,7 +46,7 @@ class PromptRuleObserverTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             presence.record_event(
                 worker_id="worker-path",
@@ -102,7 +102,7 @@ class PromptRuleObserverTests(unittest.TestCase):
     def test_52_minute_usage_rule_requires_observer_then_dispatches_once(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=900.0):
                 presence.record_event(
@@ -184,7 +184,7 @@ class PromptRuleObserverTests(unittest.TestCase):
     def test_inactive_worker_resumes_when_usage_becomes_available(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=900.0):
                 presence.record_event(
@@ -260,7 +260,7 @@ class PromptRuleObserverTests(unittest.TestCase):
     def test_only_due_enabled_usage_rules_are_observed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            controls = ControlStore(root / "control.json", ControlSettings())
+            controls = ControlStore(root / "control.json", ControlSettings(task_automation_enabled=True))
             presence = PresenceStore(root / "presence.db")
             with patch("ai_presence_monitor.store.time.time", return_value=900.0):
                 presence.record_event(
