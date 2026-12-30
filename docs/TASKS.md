@@ -7,9 +7,15 @@
 **Plan**: `docs/planning/TASK-092-runtime-upgrade-0159.md`
 
 - [x] Review storage and runtime preflight; isolate existing Discord 403 failure.
-- [ ] Validate and build clean 0.15.9 candidate.
-- [ ] Execute authorized transaction and restart tray.
-- [ ] Validate installed global gate and preserve service/task state.
+- [x] Validate and build clean 0.15.9 candidate.
+- [x] Execute authorized transaction and restart tray.
+- [x] Validate installed global gate and preserve task state.
+
+**Result**: installed 0.15.9; core health, schema 5, hooks, dependencies and
+isolated global gate/GUI passed. Monitor, prompt observer and tray active with
+zero restarts. The prompt observer had failed during an intervening disk-full
+episode; diagnosed reset/start restored it. Discord reply observer remains
+failed after HTTP 403, so overall strict doctor is not green. Main is unchanged.
 
 
 ### Task 091 - Global automation gate
