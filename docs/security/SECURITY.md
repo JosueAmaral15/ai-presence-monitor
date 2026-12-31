@@ -1351,6 +1351,15 @@ exigem verificacao humana antes de um retry manual.
 
 ## Task 089 - Bounded Physical-Input Schedules
 
+Task 093 adds agent-scoped feature editing. The tool derives the current
+project worker, rejects identity overrides, checks observed same-worker native
+sessions, and permits only configuration fields. It cannot grant parent global,
+task or transport permissions or emit physical input. Configure/enable requires
+an active labeled task. Stop reasons are mandatory; Discord notification is
+attempted first, but delivery failure must not prevent a local stop. Exit status
+2 exposes that failure without automatic retry. These are trusted-user logical
+boundaries, not OS-level isolation. Codex lifecycle Stop remains separate.
+
 Task 091 adds a global AND project permission gate across automation. Saved
 profile flags never override a disabled global flag. The CLI cannot bypass the
 global pause with one-shot continuation authorization, and delayed CLI input

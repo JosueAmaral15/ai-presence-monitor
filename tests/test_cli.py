@@ -178,7 +178,7 @@ class CliBehaviorTests(unittest.TestCase):
         self.assertEqual(control_args.control_name, "task-automation")
 
         disable_current_args = parser.parse_args(
-            ["--dry-run", "disable-current-automation"]
+            ["--dry-run", "disable-current-automation", "-m", "Stopping"]
         )
         self.assertEqual(
             disable_current_args.command,
@@ -186,7 +186,7 @@ class CliBehaviorTests(unittest.TestCase):
         )
 
         disable_rules_args = parser.parse_args(
-            ["--dry-run", "disable-current-prompt-rules"]
+            ["--dry-run", "disable-current-prompt-rules", "-m", "Stopping"]
         )
         self.assertEqual(
             disable_rules_args.command,
@@ -369,7 +369,9 @@ class CliBehaviorTests(unittest.TestCase):
                 StringIO()
             ):
                 self.assertEqual(_record_event(args, config, "start"), 0)
-                self.assertEqual(_record_event(args, config, "finish"), 0)
+                args.message = "Completed accepted task"
+                args.dry_run = False
+                self.assertEqual(_record_event(args, config, "finish"), 2)
 
             saved = controls.load(worker_id).quota_recovery_rules[0]
             worker = PresenceStore(config.db_path).get_worker(worker_id)
@@ -735,6 +737,7 @@ class CliBehaviorTests(unittest.TestCase):
 
             dry_control = argparse.Namespace(
                 action="disable",
+                message="Pause all automation",
                 control_name="task-automation",
                 clear_thread=False,
                 clear_remote=False,
@@ -929,12 +932,12 @@ class CliBehaviorTests(unittest.TestCase):
                 replace(ControlSettings(), task_automation_enabled=True),
                 other_worker,
             )
-            args = argparse.Namespace(dry_run=False)
+            args = argparse.Namespace(dry_run=False, message="Pause this project")
 
             with patch("pathlib.Path.cwd", return_value=project), redirect_stdout(
                 StringIO()
             ):
-                self.assertEqual(_disable_current_automation(args, config), 0)
+                self.assertEqual(_disable_current_automation(args, config), 2)
 
             self.assertFalse(store.load(current_worker).task_automation_enabled)
             self.assertTrue(store.load(other_worker).task_automation_enabled)
@@ -976,12 +979,12 @@ class CliBehaviorTests(unittest.TestCase):
                 ),
                 other_worker,
             )
-            args = argparse.Namespace(dry_run=False)
+            args = argparse.Namespace(dry_run=False, message="Pause prompt rules")
 
             with patch("pathlib.Path.cwd", return_value=project), redirect_stdout(
                 StringIO()
             ) as output:
-                self.assertEqual(_disable_current_prompt_rules(args, config), 0)
+                self.assertEqual(_disable_current_prompt_rules(args, config), 2)
 
             current = store.load(current_worker)
             other = store.load(other_worker)

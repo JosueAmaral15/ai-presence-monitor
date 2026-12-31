@@ -790,7 +790,7 @@ def _prompt_event_args(
     computer = _prompt_text("Nome do computador", config.computer_name, allow_clear=False)
     worker = _prompt_text("ID do worker", f"{computer}:{ai_name}", allow_clear=False)
     task = _prompt_text("Tarefa/algoritmo", "")
-    message = _prompt_text("Mensagem", "")
+    message = _prompt_text("Mensagem", "", required=event_type == "finish", allow_clear=event_type != "finish")
 
     notify = False
     if event_type == "touch":

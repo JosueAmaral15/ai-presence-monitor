@@ -2,6 +2,18 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 093 - Agent controls and mandatory stop reports
+
+**Plan**: `docs/planning/TASK-093-agent-controls-stop-messages.md`
+
+- [x] Provide scoped enable/disable/configure tools for all three features.
+- [x] Require stop messages and attempt Discord notification before stopping.
+- [x] Validate isolation, permissions, notification failures and documentation.
+
+**Evidence**: 614 tests, 87% coverage, Ruff, mypy (86 files), strict MkDocs,
+shell checks and package builds passed. Agent guide: `docs/AGENT-AUTOMATION-TOOLS.md`.
+Installed 0.15.9 remains unchanged; deployment and live delivery E2E remain separate.
+
 ### Task 092 - Authorized runtime upgrade 0.15.9
 
 **Plan**: `docs/planning/TASK-092-runtime-upgrade-0159.md`

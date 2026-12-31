@@ -194,7 +194,7 @@ class MouseKeyboardPanel(QWidget):
             settings = self.settings()
             allowed = self.permission()
             if not settings.enabled or not allowed:
-                raise ValueError("Enable this action and Allow mouse and keyboard fallback in Controls.")
+                raise ValueError("Save this action as enabled and allow task automation and mouse/keyboard fallback before running.")
             scheduled = settings.repeat_enabled or settings.trigger != "after_delay"
             observer = None
             if scheduled:

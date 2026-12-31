@@ -688,7 +688,11 @@ def run_tray(  # pragma: no cover - optional Qt presentation; smoke-tested.
             from .mouse_keyboard_widget import MouseKeyboardPanel
 
             self.mouse_keyboard = MouseKeyboardPanel(
-                lambda: self.gui.isChecked() and control_store.automation_allowed(self.profile_id()),
+                lambda: (
+                    self.gui.isChecked()
+                    and control_store.automation_allowed(self.profile_id())
+                    and load_settings(self.profile_id()).mouse_keyboard.enabled
+                ),
                 self._mouse_observer,
                 lambda: [
                     (f"{session.task or 'no task'} | {session.session_id}", session.session_id)

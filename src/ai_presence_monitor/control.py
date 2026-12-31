@@ -260,6 +260,11 @@ class ControlStore:
         }
         self._write_payload(payload)
 
+    @staticmethod
+    def validate(settings: ControlSettings) -> None:
+        """Validate a proposed profile without writing it (including dry-runs)."""
+        _validate_settings(settings)
+
     def _read_payload(self) -> dict[str, Any]:
         if not self.path.exists():
             return {}

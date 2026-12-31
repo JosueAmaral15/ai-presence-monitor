@@ -2,6 +2,13 @@
 
 ## Objetivo
 
+For scoped feature configuration and mandatory completion/disable reports, use
+[Agent Automation Tools](AGENT-AUTOMATION-TOOLS.md). `finish` and explicit
+automation-disable commands now require `-m/--message`; do not run older examples
+without adding an explicit reason. Feature enable/configure belongs to the
+current-project agent tool; global and transport permission changes remain human
+actions. Inspect exit status even when local stopping succeeds.
+
 Este documento define como uma IA de programacao deve operar o AI Presence
 Monitor por comandos deterministas de terminal. O monitor acompanha workers,
 projetos e atividade registrada. Ele nao monitora uma aba de terminal pelo
@@ -397,7 +404,9 @@ outro perfil. `control enable`, `control disable` e `control target` com
 `--profile` sao proibidos e rejeitados. Desabilitar a automacao suspende todos
 os agendamentos sem apagar seus campos. Desabilitar somente as regras cancela
 seus vencimentos e estados pendentes, preserva a configuracao e nao altera
-`task-automation`; somente o humano pode rearma-las pela bandeja. O vencimento,
+`task-automation`; o humano pode rearma-las pela bandeja e o agente pode usar
+`agent-control` somente no proprio projeto. As permissoes superiores continuam
+sob controle humano. O vencimento,
 o vermelho e o timer nao sao heartbeat nem evidencia de trabalho; somente
 atividade real observada por hook cumpre esse papel.
 

@@ -13,7 +13,7 @@ import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .sync_crypto import DevicePrivateIdentity
@@ -459,6 +459,11 @@ def _backfill_discord_chat(args: argparse.Namespace, config: AppConfig) -> int:
 
 def _record_event(args: argparse.Namespace, config: AppConfig, event_type: str) -> int:
     worker_id, computer, ia_name, protocol = _identity(args, config)
+    stop_failed = False
+    if event_type == "finish":
+        stop_failed = not _report_stop(args, config, worker_id, "finish")
+        if args.dry_run:
+            return 0
     message = args.message or DEFAULT_EVENT_MESSAGES[event_type]
     store = PresenceStore(config.db_path)
     worker = store.record_event(
@@ -478,7 +483,7 @@ def _record_event(args: argparse.Namespace, config: AppConfig, event_type: str) 
         )
 
     should_notify = event_type != "touch" or getattr(args, "notify", False)
-    if should_notify:
+    if should_notify and event_type != "finish":
         try:
             Notifier(config, dry_run=args.dry_run).send_point(
                 event_type, worker, message
@@ -491,7 +496,28 @@ def _record_event(args: argparse.Namespace, config: AppConfig, event_type: str) 
         f"{event_type}: worker={worker.worker_id} protocolo={worker.protocol} "
         f"status={worker.status} task={worker.current_task or '-'} db={config.db_path}"
     )
-    return 0
+    return 2 if stop_failed else 0
+
+
+def _report_stop(
+    args: argparse.Namespace, config: AppConfig, worker_id: str, operation: str,
+) -> bool:
+    message = (getattr(args, "message", None) or "").strip()
+    if not message or len(message) > 1200 or "\x00" in message:
+        raise ControlError("Stop operations require a nonblank -m/--message (maximum 1200 characters).")
+    if args.dry_run:
+        print(f"[dry-run] stop-report: operation={operation}; no notification sent")
+        return True
+    worker = PresenceStore(config.db_path).get_worker(worker_id)
+    if worker is None or not config.discord_point_webhook_url:
+        print("Stop report not delivered: worker or Discord point webhook is unavailable; stopping locally.", file=sys.stderr)
+        return False
+    try:
+        Notifier(config).send_point(operation, worker, message)
+    except NotificationError as exc:
+        print(f"Stop report not confirmed: {exc}; stopping locally without retry.", file=sys.stderr)
+        return False
+    return True
 
 
 def _start_task(args: argparse.Namespace, config: AppConfig) -> int:
@@ -942,6 +968,7 @@ def _continue_task(args: argparse.Namespace, config: AppConfig) -> int:
 
 def _control(args: argparse.Namespace, config: AppConfig) -> int:
     store = ControlStore.from_config(config)
+    notified = True
     profile_id = getattr(args, "profile", None)
     if profile_id is not None and args.action != "show":
         raise ControlError(
@@ -957,6 +984,8 @@ def _control(args: argparse.Namespace, config: AppConfig) -> int:
             args.control_name,
             args.action == "enable",
         )
+        if args.action == "disable" and args.control_name == "task-automation":
+            notified = _report_stop(args, config, _current_worker_id(config), "disable-global-automation")
         if not getattr(args, "dry_run", False):
             store.save(settings, profile_id)
     elif args.action == "target":
@@ -1042,7 +1071,7 @@ def _control(args: argparse.Namespace, config: AppConfig) -> int:
             if key == "control_path":
                 continue
             print(f"{key}={value if value is not None else '-'}")
-    return 0
+    return 0 if notified else 2
 
 
 def _dispatch_audit(args: argparse.Namespace, config: AppConfig) -> int:
@@ -1095,11 +1124,12 @@ def _disable_current_automation(
     worker_id = _current_worker_id(config)
     store = ControlStore.from_config(config)
     settings = store.load(worker_id).with_control("task-automation", False)
+    notified = _report_stop(args, config, worker_id, "disable-current-automation")
     if not args.dry_run:
         store.save(settings, worker_id)
     prefix = "[dry-run] " if args.dry_run else ""
     print(f"{prefix}automacao desativada somente para worker={worker_id}")
-    return 0
+    return 0 if notified else 2
 
 
 def _disable_current_prompt_rules(
@@ -1111,6 +1141,7 @@ def _disable_current_prompt_rules(
     settings = store.load(worker_id)
     enabled_count = sum(1 for rule in settings.prompt_rules if rule.enabled)
     updated = disable_all_prompt_rules(settings)
+    notified = _report_stop(args, config, worker_id, "disable-current-prompt-rules")
     if not args.dry_run:
         store.save(updated, worker_id)
     prefix = "[dry-run] " if args.dry_run else ""
@@ -1118,7 +1149,55 @@ def _disable_current_prompt_rules(
         f"{prefix}regras de prompt desativadas somente para worker={worker_id} "
         f"quantidade={enabled_count}"
     )
-    return 0
+    return 0 if notified else 2
+
+
+def _agent_control(args: argparse.Namespace, config: AppConfig) -> int:
+    from .agent_controls import configure_agent_feature
+
+    if config.codex_worker_scope not in {"project", "project-session"}:
+        raise ControlError("Agent controls require project or project-session worker scope.")
+    worker_id = _current_worker_id(config)
+    store = ControlStore.from_config(config)
+    settings = store.load(worker_id)
+    if args.action == "show":
+        print(json.dumps({
+            "worker": worker_id,
+            "effective_task_automation_enabled": store.automation_allowed(worker_id),
+            "prompt_rules": [{"id": r.rule_id, "enabled": r.enabled} for r in settings.prompt_rules],
+            "availability_recovery_enabled": any(r.enabled for r in settings.quota_recovery_rules),
+            "mouse_keyboard_enabled": settings.mouse_keyboard.enabled,
+        }))
+        return 0
+    changes: dict[str, Any] = {}
+    if args.settings is not None:
+        if args.settings.stat().st_size > 16_384:
+            raise ControlError("Settings JSON exceeds 16 KiB.")
+        try:
+            changes = json.loads(args.settings.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as exc:
+            raise ControlError("Cannot read settings JSON.") from exc
+        if not isinstance(changes, dict):
+            raise ControlError("Settings JSON must be an object.")
+    presence = PresenceStore(config.db_path)
+    worker = presence.get_worker(worker_id)
+    if args.action != "disable" and not (worker and worker.status == "active" and worker.current_task):
+        raise ControlError("Start an explicitly labeled task in this project before configuring automation.")
+    updated = configure_agent_feature(
+        settings, feature=args.feature, action=args.action, changes=changes,
+        rule_id=args.rule_id,
+        session_ids={s.session_id for s in presence.list_codex_sessions(worker_id=worker_id)},
+    )
+    store.validate(updated)
+    notified = True
+    if args.action == "disable":
+        notified = _report_stop(args, config, worker_id, f"disable-{args.feature}")
+    if not args.dry_run:
+        store.save(updated, worker_id)
+    print(json.dumps({"worker": worker_id, "feature": args.feature, "action": args.action,
+                      "dry_run": args.dry_run, "input_dispatched": False,
+                      "effective_task_automation_enabled": store.automation_allowed(worker_id)}))
+    return 0 if notified else 2
 
 
 def _current_worker_id(config: AppConfig) -> str:
@@ -1899,6 +1978,7 @@ def _add_identity_args(
     parser: argparse.ArgumentParser,
     *,
     include_task_message: bool = True,
+    require_message: bool = False,
 ) -> None:
     parser.add_argument(
         "--worker",
@@ -1924,7 +2004,8 @@ def _add_identity_args(
     parser.add_argument("--session", help="ID de sessao para escopos que usam sessao.")
     if include_task_message:
         parser.add_argument("--task", help="Nome ou ID da tarefa/algoritmo atual.")
-        parser.add_argument("--message", help="Mensagem descritiva para o registro.")
+        parser.add_argument("-m", "--message", required=require_message,
+                            help="Mensagem descritiva para o registro.")
 
 
 def _add_sync_storage_args(parser: argparse.ArgumentParser) -> None:
@@ -2032,7 +2113,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     finish_parser = subparsers.add_parser("finish", help="Registra fim de tarefa.")
-    _add_identity_args(finish_parser)
+    _add_identity_args(finish_parser, require_message=True)
     finish_parser.set_defaults(
         func=lambda args, config: _record_event(args, config, "finish")
     )
@@ -2566,6 +2647,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("show", "enable", "disable", "target"),
     )
     control_parser.add_argument("control_name", nargs="?", choices=CONTROL_NAMES)
+    control_parser.add_argument("-m", "--message", help="Required when disabling global task automation.")
     control_parser.add_argument(
         "--profile",
         help="ID exato do worker; sem esta opcao consulta os defaults globais.",
@@ -2615,6 +2697,7 @@ def build_parser() -> argparse.ArgumentParser:
     disable_current_parser.set_defaults(
         func=lambda args, config: _disable_current_automation(args, config)
     )
+    disable_current_parser.add_argument("-m", "--message", required=True)
 
     disable_rules_parser = subparsers.add_parser(
         "disable-current-prompt-rules",
@@ -2626,6 +2709,15 @@ def build_parser() -> argparse.ArgumentParser:
     disable_rules_parser.set_defaults(
         func=lambda args, config: _disable_current_prompt_rules(args, config)
     )
+    disable_rules_parser.add_argument("-m", "--message", required=True)
+
+    agent_parser = subparsers.add_parser("agent-control", help="Edit feature settings for the current project only.")
+    agent_parser.add_argument("feature", choices=("prompt-rules", "availability-recovery", "mouse-keyboard"))
+    agent_parser.add_argument("action", choices=("show", "configure", "enable", "disable"))
+    agent_parser.add_argument("--rule-id")
+    agent_parser.add_argument("--settings", type=Path, help="Bounded JSON file with editable configuration fields.")
+    agent_parser.add_argument("-m", "--message", help="Mandatory reason when disabling a feature.")
+    agent_parser.set_defaults(func=lambda args, config: _agent_control(args, config))
 
     tray_parser = subparsers.add_parser(
         "tray",

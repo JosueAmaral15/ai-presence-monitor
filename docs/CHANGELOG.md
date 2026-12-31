@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add current-project `agent-control` tools to configure and toggle prompt
+  rules, unified availability recovery and mouse/keyboard preferences without
+  granting global or transport permissions or executing physical input.
+- Require explicit `-m/--message` for task finish and automation stop commands.
+  Attempt Discord reporting before local stop; delivery failure returns an
+  error while preserving the local stop, with no automatic retry.
+
 ## 2026-12-30 - v0.15.9
 
 - Enforce the global task automation gate across existing project profiles,

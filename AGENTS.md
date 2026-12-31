@@ -19,7 +19,7 @@ Operational rules:
 1. Never print, copy, source, or commit the monitor `.env`.
 2. Use an explicit absolute `--project` path for project-scoped workers.
 3. Run `start-task` once with an explicit task label when accepted work begins,
-   verify it with `task-status`, and run `finish` once when it ends. Use
+   verify it with `task-status`, and run `finish -m "completion summary"` once when it ends. Use
    `set-task` only to correct the current project's active label.
 4. Let Codex hooks record normal activity. Use `touch` only after meaningful
    work when hooks are unavailable; do not emit timer-only activity.
@@ -32,8 +32,11 @@ Operational rules:
    never infer it from a persistent control.
 7. An AI-worker may run `disable-current-automation` or
    `disable-current-prompt-rules` only for the worker derived from its current
-   project context. Never mutate another explicit profile; profile editing and
-   re-enabling rules belong to the human tray.
+   project context, with a mandatory `-m` reason. `agent-control` may configure,
+   enable or disable Prompt Rules, Availability Recovery and Mouse and Keyboard
+   only for that derived current-project profile. Read
+   `docs/AGENT-AUTOMATION-TOOLS.md`. Global/task/transport permissions remain
+   human-controlled; configuration never authorizes physical input.
 8. Treat `dispatch_started` and `input_emitted` as preliminary transport
    states, not proof that Codex processed the input. A later hook is necessary;
    an E2E claim also requires a unique marker that the human did not type.

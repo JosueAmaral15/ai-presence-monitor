@@ -2,6 +2,11 @@
 
 ## Objetivo
 
+Agent feature controls and mandatory stop-message examples are documented in
+[Agent Automation Tools](AGENT-AUTOMATION-TOOLS.md). Every explicit `finish` or
+automation-disable command requires `-m/--message`; supply it when using older
+examples in this guide.
+
 Este guia explica como um ser humano ou uma inteligencia artificial pode usar
 o AI Presence Monitor como ferramenta operacional. Ele cobre:
 
@@ -467,8 +472,9 @@ O comando nao aceita `--worker`, `--project`, `--scope`, `--computer` ou
 `CODEX_SESSION_ID`. O primeiro preserva as regras e seus campos, mas o scheduler
 nao despacha enquanto `task-automation` estiver desligado. O segundo desabilita
 todas as regras do perfil atual, cancela estado pendente e preserva seus campos,
-sem desligar a automacao geral. A reativacao permanece uma decisao humana na
-bandeja. Essa limitacao evita alteracao acidental entre projetos; processos
+sem desligar a automacao geral. A reativacao pode ser feita pelo humano na
+bandeja ou pelo agente via `agent-control` no proprio projeto, sem conceder
+permissoes globais ou de transporte. Essa limitacao evita alteracao acidental entre projetos; processos
 maliciosos sob o mesmo usuario do sistema operacional continuam fora desse
 limite logico.
 
