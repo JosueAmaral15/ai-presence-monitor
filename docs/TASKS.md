@@ -2,6 +2,20 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 095 - Diagnose Discord reply observer access
+
+**Plan**: `docs/planning/TASK-095-discord-observer-diagnosis.md`
+
+- [x] Confirm failed service and sanitized HTTP 403 history.
+- [x] Check current bot/channel access with bounded read-only requests.
+- [x] Record a repair or the exact required human action.
+- [ ] Separately authorize restart and real reply-delivery validation.
+
+**Result**: bot identity, channel metadata and one-message read returned HTTP
+200. Historical 403 is not currently reproducible. No secrets/configuration
+changes required by current evidence; service remains stopped pending explicit
+restart authorization because pending replies may be delivered on startup.
+
 ### Task 094 - Authorized runtime upgrade 0.15.10
 
 **Plan**: `docs/planning/TASK-094-runtime-upgrade-01510.md`
