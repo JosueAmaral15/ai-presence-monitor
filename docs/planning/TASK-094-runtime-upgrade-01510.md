@@ -47,3 +47,18 @@ After capacity is restored, repeat preflight and continue at step 2. Version
 metadata remains unchanged until release preparation. No service restart,
 installation, migration, rollback or runtime mutation was performed this session.
 The historical 614-test Task 093 result is not a new 0.15.10 release gate.
+
+## Resumed Session - 2026-12-31
+
+The user approved scoped cache cleanup. Cleared pip, Yarn, Poetry download
+caches/artifacts, thumbnails and pre-commit caches; preserved Poetry virtual
+environments, application data and upgrade backups. The rejected `rm -rf`
+attempt made no changes; package-manager cleanup and bounded `rm -r` succeeded.
+Free space rose to 905 MiB. The earlier 1 GiB target is relaxed for this bounded
+operation after measuring the 55 MiB database directory, 2.6 MiB installed
+package and 1.6 MiB prior bundle. Recheck before installation; do not proceed if
+space falls below 500 MiB. No extra dependency downloads are planned.
+
+Installed 0.15.9 and schema 5 remain healthy. Monitor and prompt observer are
+active; strict doctor still exits 2 solely for the existing Discord observer.
+Proceed with fresh quality checks and a clean 0.15.10 candidate.

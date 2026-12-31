@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-31 - v0.15.10
 
 - Add current-project `agent-control` tools to configure and toggle prompt
   rules, unified availability recovery and mouse/keyboard preferences without

@@ -1,3 +1,10 @@
+ai-presence-monitor (0.15.10-2) UNRELEASED; urgency=medium
+
+  * Add current-project agent tools for automation feature settings.
+  * Require stop reasons and report before stopping, with failure-safe stops.
+
+ -- Josue Amaral <josueamaral15@gmail.com>  Thu, 31 Dec 2026 12:00:00 -0300
+
 ai-presence-monitor (0.15.9-2) UNRELEASED; urgency=medium
 
   * Enforce global automation pause across saved project profiles.
