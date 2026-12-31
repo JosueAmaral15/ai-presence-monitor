@@ -10,7 +10,8 @@
 - [x] Check current bot/channel access with bounded read-only requests.
 - [x] Record a repair or the exact required human action.
 - [x] Perform one authorized reset/start and validate sustained service health.
-- [ ] Authorize and complete a fresh unique-marker reply-delivery E2E.
+- [x] Authorize and publish one fresh unique-marker reply-delivery E2E question.
+- [ ] Receive the correlated Discord answer in the exact Codex session and verify hooks.
 
 **Result**: bot identity, channel metadata and one-message read returned HTTP
 200. One authorized reset/start restored the observer; nearly five hours later

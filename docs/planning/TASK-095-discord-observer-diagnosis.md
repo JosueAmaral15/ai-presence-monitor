@@ -83,3 +83,20 @@ Verify the returned marker in the exact session and its later hook before
 claiming end-to-end delivery. Do not infer success from the healthy process or
 these zero-delivery polling counters. Main promotion remains pending the E2E
 and the remaining release gates.
+
+## Authorized Reply E2E
+
+The user explicitly approved one marked question and its correlated answer
+delivery to the current Codex session. Publish exactly once, using local native
+transport and a 30-minute expiry. Verify the exact Discord message with a
+read-only GET, then await the human's Reply. No fallback input or uncertain
+publication retry. Marker: `AI-PRESENCE-DISCORD-E2E:f9cb5ca6-49bb-494e-8d18-81a8e88b277c`.
+Record transport and later session-hook evidence separately; do not mark the
+E2E passed until the unique answer envelope arrives in the exact session.
+
+Publication succeeded once: question `9485a3a4-d172-43d9-8c63-2cbbd43f2934`,
+status `pending`, local native delivery to the explicitly bound current session.
+A separate authenticated GET confirmed the exact Discord message exists and
+contains the marker in `questions-and-answers`. The human was given the direct
+message link and asked to Reply with `ACK_F9CB5CA6` within 30 minutes, without
+typing the answer in Codex. Receipt/delivery/hook confirmation remain pending.
