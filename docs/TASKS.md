@@ -2,6 +2,19 @@
 
 ## Estado atual e tarefas recentes
 
+### Task 094 - Authorized runtime upgrade 0.15.10
+
+**Plan**: `docs/planning/TASK-094-runtime-upgrade-01510.md`
+
+- [x] Verify source/runtime state and service health; record authorization.
+- [ ] Restore sufficient free space and repeat preflight.
+- [ ] Version, validate, commit and verify the clean release bundle.
+- [ ] Execute one authorized transaction and validate installed tools and tray.
+
+**Blocked**: only 246 MiB free on the root filesystem. No transaction attempted;
+installed runtime remains 0.15.9. User action or scoped cleanup approval is
+needed before building/installing. Existing Discord observer failure is separate.
+
 ### Task 093 - Agent controls and mandatory stop reports
 
 **Plan**: `docs/planning/TASK-093-agent-controls-stop-messages.md`

@@ -1,0 +1,49 @@
+# Task 094 - Authorized Runtime Upgrade 0.15.10
+
+## Session Plan
+
+1. Check current source, installed runtime, disk capacity and service health.
+2. Prepare version 0.15.10 from validated Task 093 and run the quality gate.
+3. Commit a clean candidate, build and verify its Linux release bundle.
+4. Verify the retained installed 0.15.9 wheel against its transaction manifest.
+5. Run upgrade dry-run, then one authorized transaction if preflight passes.
+6. Restart and validate the tray, services, hooks and preserved task label.
+7. Validate installed agent tools using isolated settings; document external
+   integration failures separately. Commit and push validated work to develop.
+
+## Authorization and Boundaries
+
+The user authorized continuation in direct response to the request for one
+transactional 0.15.10 upgrade with service and tray restart. No real transaction
+has been attempted, so that authorization has not been consumed. Recheck state
+before execution; do not automatically retry an uncertain transaction.
+
+Preserve live data, settings, backups and existing improvements. No cleanup,
+manual database restoration, physical input or new real dispatch E2E is included.
+Keep the failed Discord reply observer stopped until its access issue is
+diagnosed. Do not promote main while required integration gates remain unresolved.
+
+## Preflight Evidence - 2026-12-30
+
+- Source: clean develop at `2e0f241`, including completed Task 093.
+- Installed runtime: 0.15.9; Task 093 is not installed.
+- Strict doctor exits 2 solely for the failed Discord reply observer. Runtime,
+  schema 5 integrity, private environment, controls, five hooks, Codex queue,
+  monitor and prompt-rule observer checks pass.
+- Tray: active/running, zero restarts.
+- System and temporary storage share the root filesystem: 246 MiB available,
+  100% reported usage. Earlier Task 092 records a disk-full service failure.
+
+## Current Blocker and Next Step
+
+Do not build release bundles or start the transaction at this capacity. The
+upgrade needs room for a consistent database snapshot, retained wheels,
+installation and concurrent live writes. Use at least 1 GiB free as this
+session's conservative operational target, not a hard-coded product minimum.
+Ask the user to free space or explicitly authorize scoped cleanup; do not delete
+user files or historical upgrade backups without approval.
+
+After capacity is restored, repeat preflight and continue at step 2. Version
+metadata remains unchanged until release preparation. No service restart,
+installation, migration, rollback or runtime mutation was performed this session.
+The historical 614-test Task 093 result is not a new 0.15.10 release gate.
