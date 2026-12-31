@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from ai_presence_monitor import __version__
 from scripts.build_release import build_release
@@ -23,6 +25,7 @@ from scripts.verify_release import (
     STATIC_ASSETS,
     _validate_installed_doctor,
     _verify_linux_launcher,
+    _verify_project_isolation,
     _verify_reproducible_alarm,
     _verify_wheel_documentation,
 )
@@ -31,6 +34,41 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 class ReleaseToolingTests(unittest.TestCase):
+    def test_offline_finish_requires_warning_and_stopped_workers(self) -> None:
+        for warning, stop, succeeds in ((True, True, True), (False, True, False),
+                                        (True, False, False)):
+            with self.subTest(warning=warning, stop=stop), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                database = root / "test.db"
+                with sqlite3.connect(database) as connection:
+                    connection.execute(
+                        "CREATE TABLE workers (worker_id TEXT, status TEXT, current_task TEXT)"
+                    )
+
+                def run(command, *, env, allowed_returncodes=(0,)):
+                    project = command[command.index("--project") + 1]
+                    with sqlite3.connect(database) as connection:
+                        if command[1] == "start":
+                            connection.execute("INSERT INTO workers VALUES (?, 'active', ?)",
+                                               (project, "release verification"))
+                            return subprocess.CompletedProcess(command, 0, "", "")
+                        self.assertEqual(allowed_returncodes, (2,))
+                        if stop:
+                            connection.execute(
+                                "UPDATE workers SET status='idle', current_task=NULL WHERE worker_id=?",
+                                (project,),
+                            )
+                    return subprocess.CompletedProcess(
+                        command, 2, "", "Stop report not delivered:" if warning else "other failure"
+                    )
+
+                with patch("scripts.verify_release._run", side_effect=run):
+                    if succeeds:
+                        _verify_project_isolation(Path("ai-presence"), root, database, {})
+                    else:
+                        with self.assertRaises(ReleaseError):
+                            _verify_project_isolation(Path("ai-presence"), root, database, {})
+
     def test_release_requires_first_run_and_distribution_guides(self) -> None:
         self.assertTrue(
             {

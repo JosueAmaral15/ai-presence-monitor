@@ -7,13 +7,13 @@
 **Plan**: `docs/planning/TASK-094-runtime-upgrade-01510.md`
 
 - [x] Verify source/runtime state and service health; record authorization.
-- [ ] Restore sufficient free space and repeat preflight.
+- [x] Restore sufficient free space and repeat preflight.
 - [ ] Version, validate, commit and verify the clean release bundle.
 - [ ] Execute one authorized transaction and validate installed tools and tray.
 
-**Blocked**: only 246 MiB free on the root filesystem. No transaction attempted;
-installed runtime remains 0.15.9. User action or scoped cleanup approval is
-needed before building/installing. Existing Discord observer failure is separate.
+**In progress**: approved cache cleanup restored approximately 905 MiB free.
+Preparing the verified candidate; installed runtime remains 0.15.9 until the
+transaction completes. Existing Discord observer failure is separate.
 
 ### Task 093 - Agent controls and mandatory stop reports
 

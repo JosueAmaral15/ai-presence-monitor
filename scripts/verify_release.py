@@ -253,7 +253,7 @@ def _verify_project_isolation(
     if len(rows) != 2 or rows[0][0] == rows[1][0]:
         raise ReleaseError("Project isolation smoke did not create two distinct workers.")
     for project in projects:
-        _run(
+        result = _run(
             [
                 str(command),
                 "finish",
@@ -267,7 +267,16 @@ def _verify_project_isolation(
                 "isolated release verification finished",
             ],
             env=environment,
+            allowed_returncodes=(2,),
         )
+        if "Stop report not delivered:" not in result.stderr:
+            raise ReleaseError("Offline finish did not report the missing notification transport.")
+    with sqlite3.connect(database) as connection:
+        stopped = connection.execute(
+            "SELECT status, current_task FROM workers ORDER BY worker_id"
+        ).fetchall()
+    if stopped != [("idle", None), ("idle", None)]:
+        raise ReleaseError("Offline finish did not stop both isolated workers.")
 
 
 def _isolated_environment(

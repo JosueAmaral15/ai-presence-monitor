@@ -62,3 +62,14 @@ space falls below 500 MiB. No extra dependency downloads are planned.
 Installed 0.15.9 and schema 5 remain healthy. Monitor and prompt observer are
 active; strict doctor still exits 2 solely for the existing Discord observer.
 Proceed with fresh quality checks and a clean 0.15.10 candidate.
+
+### Verification Repair
+
+The first quality gate passed 614 tests with 87% coverage. Bundle installation
+verification then correctly stopped promotion: its offline project-isolation
+smoke expected exit 0 from `finish`, but Task 093 deliberately returns exit 2
+when no Discord transport is configured. Updated the verifier to require exit
+2, the specific delivery warning and both workers idle with cleared task labels.
+Regression coverage rejects unrelated failures and incomplete local stops.
+Re-run the complete gate and build a new clean candidate; do not install the
+first bundle or weaken production notification behavior.
