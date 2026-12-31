@@ -9,12 +9,14 @@
 - [x] Confirm failed service and sanitized HTTP 403 history.
 - [x] Check current bot/channel access with bounded read-only requests.
 - [x] Record a repair or the exact required human action.
-- [ ] Separately authorize restart and real reply-delivery validation.
+- [x] Perform one authorized reset/start and validate sustained service health.
+- [ ] Authorize and complete a fresh unique-marker reply-delivery E2E.
 
 **Result**: bot identity, channel metadata and one-message read returned HTTP
-200. Historical 403 is not currently reproducible. No secrets/configuration
-changes required by current evidence; service remains stopped pending explicit
-restart authorization because pending replies may be delivered on startup.
+200. One authorized reset/start restored the observer; nearly five hours later
+it remains active with zero restarts. Strict doctor passes. Eight transient
+polling failures recovered; no replies were accepted or delivered during the
+observed period. End-to-end reply delivery remains unverified; main is unchanged.
 
 ### Task 094 - Authorized runtime upgrade 0.15.10
 
@@ -29,7 +31,8 @@ restart authorization because pending replies may be delivered on startup.
 completed without rollback. 615 tests, 87% coverage, verified wheel/Debian bundle,
 eight installed-package regression tests and isolated GUI smoke passed. Monitor,
 prompt observer and tray are running; schema 5 and five hooks are healthy.
-Existing Discord reply-observer failure still blocks full health/main promotion.
+Task 095 subsequently restored Discord observer health. Fresh reply-delivery E2E
+and remaining release gates still apply before main promotion.
 
 ### Task 093 - Agent controls and mandatory stop reports
 

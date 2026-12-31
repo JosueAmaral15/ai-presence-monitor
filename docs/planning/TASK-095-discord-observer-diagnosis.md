@@ -46,3 +46,40 @@ After stable startup, a separately scoped unique-marker reply E2E is required
 before declaring the full integration restored or promoting main. Do not alter
 Discord permissions or rotate a currently accepted credential without new
 evidence. No code change is needed based on the present diagnosis.
+
+## Authorized Restart Session - 2026-12-31
+
+The user authorized continuation directly after the explicit reset/start request
+and disclosure that pending replies may be delivered. Plan: reset the failed
+unit once, start it once, inspect sanitized service status and observe at least
+one minute of operation. Check strict doctor afterward. Do not generate new
+questions, change credentials or delivery settings, or infer E2E success from
+an active process. Record the result before promotion to develop; main and a
+new unique-marker reply E2E remain separately gated.
+
+## Restart Results
+
+- One authorized `reset-failed` and one `start` succeeded at
+  2026-12-31 04:05:27 America/Sao_Paulo. No repeated start or configuration
+  change was needed.
+- Initially and again at approximately 08:55, strict doctor exited 0 with all
+  checks healthy on installed 0.15.10, including all three managed services,
+  schema 5 integrity and five hooks.
+- After the session interruption, the observer remained active/running with
+  `Result=success` and `NRestarts=0`, nearly five hours after startup.
+- Sanitized journal aggregation observed 3,057 successful poll reports, zero
+  accepted replies, zero deliveries, zero delivery/guidance failures, and eight
+  transient polling retry notices. The service recovered without restarting.
+  This is observed stability, not a guarantee against future network failures.
+- No new test question, real prompt dispatch, credential change or permission
+  change was performed. Normal polling remained enabled as authorized.
+
+## Next Step
+
+The service-recovery gate is complete. A fresh isolated Discord-to-current-Codex
+reply E2E remains: explicitly authorize one uniquely marked question and one
+correlated answer delivery; the human must use Discord Reply on that question.
+Verify the returned marker in the exact session and its later hook before
+claiming end-to-end delivery. Do not infer success from the healthy process or
+these zero-delivery polling counters. Main promotion remains pending the E2E
+and the remaining release gates.
