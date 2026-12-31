@@ -8,12 +8,14 @@
 
 - [x] Verify source/runtime state and service health; record authorization.
 - [x] Restore sufficient free space and repeat preflight.
-- [ ] Version, validate, commit and verify the clean release bundle.
-- [ ] Execute one authorized transaction and validate installed tools and tray.
+- [x] Version, validate, commit and verify the clean release bundle.
+- [x] Execute one authorized transaction and validate installed tools and tray.
 
-**In progress**: approved cache cleanup restored approximately 905 MiB free.
-Preparing the verified candidate; installed runtime remains 0.15.9 until the
-transaction completes. Existing Discord observer failure is separate.
+**Completed**: installed 0.15.10 from clean candidate `e19e8ae`; transaction
+completed without rollback. 615 tests, 87% coverage, verified wheel/Debian bundle,
+eight installed-package regression tests and isolated GUI smoke passed. Monitor,
+prompt observer and tray are running; schema 5 and five hooks are healthy.
+Existing Discord reply-observer failure still blocks full health/main promotion.
 
 ### Task 093 - Agent controls and mandatory stop reports
 
@@ -25,7 +27,7 @@ transaction completes. Existing Discord observer failure is separate.
 
 **Evidence**: 614 tests, 87% coverage, Ruff, mypy (86 files), strict MkDocs,
 shell checks and package builds passed. Agent guide: `docs/AGENT-AUTOMATION-TOOLS.md`.
-Installed 0.15.9 remains unchanged; deployment and live delivery E2E remain separate.
+Deployed in 0.15.10 through Task 094; live reply-delivery E2E remains separate.
 
 ### Task 092 - Authorized runtime upgrade 0.15.9
 

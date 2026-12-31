@@ -73,3 +73,39 @@ when no Discord transport is configured. Updated the verifier to require exit
 Regression coverage rejects unrelated failures and incomplete local stops.
 Re-run the complete gate and build a new clean candidate; do not install the
 first bundle or weaken production notification behavior.
+
+## Completion Evidence
+
+- Final quality gate: 615 tests in both normal and coverage runs, 87% coverage;
+  Ruff, mypy (86 files), strict MkDocs, shell syntax and package builds passed.
+  Log: `/tmp/ai-presence-094-final-quality.log`.
+- Clean candidate: `e19e8ae0587229d46bfbaede3a571e6128578cec`.
+  Canonical local bundle: `dist/release-0.15.10-final`. The initial
+  `dist/release-0.15.10` is superseded and was not installed. Final build and
+  isolated wheel/Debian verification logs: `/tmp/ai-presence-094-final-build.log`
+  and `/tmp/ai-presence-094-final-verify.log`.
+- Retained 0.15.9 wheel matched SHA-256
+  `24a8f12edff64d2c8739c48f5a8ee43a75b7d65502ca07183d905b58d9c9f76f`.
+  Final dry-run passed. One real `--authorize-once` transaction returned
+  `completed`, with no rollback:
+  `~/.local/state/ai-presence-monitor/backups/upgrade-0.15.9-to-0.15.10-20261231-035906-31e10c31/manifest.json`.
+- Installed 0.15.10: schema 5 integrity, five hooks, native queue and dependency
+  check pass. Explicit Task 094 label survived the transaction.
+- Monitor, prompt observer and restarted tray are active/running with zero
+  restarts. The pre-existing failed Discord reply observer was not restarted.
+  Strict doctor still exits 2 solely for that service; no all-integrations or
+  main-readiness claim is made.
+- Eight tests run against installed site-packages passed, covering agent scope,
+  parent gates and stop reporting. Installed `agent-control --help` verified.
+- Isolated installed GUI smoke passed; inspected
+  `/tmp/ai-presence-094-installed-preferences.png` for readable controls and
+  intact four-tab layout. No real physical input or prompt dispatch occurred.
+- Approximately 839 MiB remained after deployment. Only the approved caches
+  were cleaned; live database, project files and historical backups preserved.
+
+## Remaining Gate
+
+Diagnose and resolve the Discord reply observer's existing access failure before
+a separately controlled restart and live reply-delivery validation. Keep main
+unchanged until required integrations pass. The runtime upgrade authorization
+has now been consumed successfully; no retry or further upgrade is scheduled.
